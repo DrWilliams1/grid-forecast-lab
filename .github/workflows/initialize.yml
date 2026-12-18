@@ -23,14 +23,14 @@ jobs:
           from pathlib import Path, PurePosixPath
           import hashlib, json, zipfile
           archive = Path('grid-source.zip')
-          expected = '68908c1c3fd1da01106d510a2585255f8e4c9f267a8bf7d532c1b7c75baa18e2'
+          expected = '5e46acb97a177398fa9b9f8e5e1c6062ebd515aeb91df974eaadb81ce8d6e475'
           if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
               raise RuntimeError('Reviewed source package checksum mismatch')
           allowed = {'src', 'web', 'tests', 'docs', 'site', 'state', 'artifacts', 'data'}
           root_files = {'README.md', 'LICENSE', 'DASHBOARD_CONTRACT.md', 'Dockerfile', 'pyproject.toml', 'requirements-lock.txt', '.gitignore'}
           with zipfile.ZipFile(archive) as package:
               manifest = json.loads(package.read('BOOTSTRAP_MANIFEST.json'))
-              if len(manifest) != 40 or set(package.namelist()) != set(manifest) | {'BOOTSTRAP_MANIFEST.json'}:
+              if len(manifest) != 42 or set(package.namelist()) != set(manifest) | {'BOOTSTRAP_MANIFEST.json'}:
                   raise RuntimeError('Unexpected source archive members')
               for name, receipt in manifest.items():
                   path = PurePosixPath(name)
@@ -43,7 +43,7 @@ jobs:
                   target.parent.mkdir(parents=True, exist_ok=True)
                   target.write_bytes(content)
               Path('BOOTSTRAP_MANIFEST.json').write_text(json.dumps(manifest, indent=2) + '\n')
-          print('Verified and restored all 40 reviewed project files.')
+          print('Verified and restored all 42 reviewed project files.')
           PY
       - name: Commit the verified source and benchmark
         run: |
