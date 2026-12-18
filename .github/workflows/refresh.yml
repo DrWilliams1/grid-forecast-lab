@@ -1,0 +1,368 @@
+name: Refresh JEA forecast and publish dashboard
+
+on:
+  schedule:
+    # UTC: 13:37 EST / 14:37 EDT. GitHub schedules are best effort.
+    - cron: "37 18 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "web/**"
+      - "tests/**"
+      - "artifacts/evaluation/**"
+      - ".github/workflows/**"
+      - "pyproject.toml"
+      - "requirements-lock.txt"
+      - "Dockerfile"
+
+# Serialize ingestion, state commits and Pages releases together. Runs never
+# cancel another run halfway through its immutable prediction ledger update.
+concurrency:
+  group: grid-forecast-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    # Manual dispatch must also use reviewed main-branch source and benchmark.
+    if: github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      pages_ready: ${{ steps.pages_upload.outcome == 'success' && 'true' || 'false' }}
+    defaults:
+      run:
+        working-directory: source
+        shell: bash
+    env:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out reviewed source and frozen evaluation
+        uses: actions/checkout@v7.0.1
+        with:
+          path: source
+          # Used only for the later non-force push to the data branch.
+          persist-credentials: true
+
+      - name: Check Pages Actions configuration
+        uses: actions/configure-pages@v6.0.0
+        with:
+          enablement: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: source/requirements-lock.txt
+
+      - name: Install the exact tested dependency set
+        run: |
+          python -m pip install -r requirements-lock.txt
+          python -m pip install --no-deps --no-build-isolation -e .
+          python -m pip check
+
+      - name: Restore durable state without replacing source or benchmark
+        id: restore
+        run: |
+          set -euo pipefail
+          grid_state_dir="$GITHUB_WORKSPACE/grid-state"
+          git ls-remote --heads origin refs/heads/data > "$RUNNER_TEMP/grid-data-ref.txt"
+          if test -s "$RUNNER_TEMP/grid-data-ref.txt"; then
+            git fetch --no-tags --depth=1 origin refs/heads/data
+            git worktree add --detach "$grid_state_dir" FETCH_HEAD
+            for grid_state_file in data/hourly.csv data/source_manifest.json state/forecast_ledger.csv state/runs.json artifacts/production_model.json site/index.html site/dashboard.json site/status.json; do
+              test -f "$grid_state_dir/$grid_state_file"
+            done
+            python - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          saved = Path(os.environ["GITHUB_WORKSPACE"]) / "grid-state"
+          for name in ("data/hourly.csv", "data/source_manifest.json", "state/forecast_ledger.csv", "state/runs.json", "artifacts/production_model.json"):
+              destination = Path(name)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(saved / name, destination)
+          shutil.rmtree("site", ignore_errors=True)
+          shutil.copytree(saved / "site", "site")
+          PY
+          else
+            git worktree add --detach "$grid_state_dir" HEAD
+            git -C "$grid_state_dir" switch --orphan data
+          fi
+          python - <<'PY'
+          from datetime import datetime, timezone
+          import hashlib, json, os, shutil
+          from pathlib import Path
+          from grid_forecast.data import load_cached
+          load_cached(Path("data"))
+          required = ("evaluation.json", "selection.json", "holdout_predictions.csv", "source_manifest.json")
+          frozen = Path("artifacts/evaluation")
+          for name in required:
+              if not (frozen / name).is_file():
+                  raise RuntimeError(f"Required frozen benchmark file missing: {name}; daily runs must never create a new experiment")
+          report = json.loads((frozen / "evaluation.json").read_text())
+          selection = json.loads((frozen / "selection.json").read_text())
+          if report["selected_model"] != selection["selected_model"]:
+              raise RuntimeError("Frozen report and pre-test selection disagree")
+          backup = Path(os.environ["RUNNER_TEMP"]) / "grid-last-good"
+          backup.mkdir()
+          for folder in ("data", "state", "site"):
+              shutil.copytree(folder, backup / folder, ignore=shutil.ignore_patterns("raw"))
+          shutil.copy2("artifacts/production_model.json", backup / "production_model.json")
+          hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in frozen.rglob("*") if p.is_file()}
+          (backup / "frozen_sha256.json").write_text(json.dumps(hashes))
+          (backup / "attempt_started_utc.txt").write_text(datetime.now(timezone.utc).isoformat())
+          print(f"Restored durable state; preserved {len(hashes)} frozen benchmark files from main")
+          PY
+
+      - name: Gate production on the independent contract tests
+        id: tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Acquire actual EIA data and issue a future forecast
+        id: refresh
+        # A nonzero exit remains a failed job. Later always-conditioned steps
+        # publish the failure visibly; there is no --cached/seed fallback here.
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          grid-forecast refresh --root . 2>&1 | tee "$RUNNER_TEMP/grid-refresh.log"
+
+      - name: Protect frozen evaluation and previously issued predictions
+        id: verify
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import csv, hashlib, json, os
+          from datetime import datetime, timedelta
+          from decimal import Decimal
+          from pathlib import Path
+          from grid_forecast.data import load_cached
+          backup = Path(os.environ["RUNNER_TEMP"]) / "grid-last-good"
+          frozen = Path("artifacts/evaluation")
+          expected = json.loads((backup / "frozen_sha256.json").read_text())
+          observed = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in frozen.rglob("*") if p.is_file()}
+          if observed != expected:
+              raise RuntimeError("The frozen benchmark changed during a production refresh")
+          load_cached(Path("data"))
+          def ledger(path):
+              with path.open(newline="") as source:
+                  rows = list(csv.DictReader(source))
+              indexed = {(r["forecast_id"], r["timestamp_utc"]): r for r in rows}
+              if len(indexed) != len(rows):
+                  raise RuntimeError("Duplicate forecast-ledger keys")
+              return indexed
+          before = ledger(backup / "state/forecast_ledger.csv")
+          after = ledger(Path("state/forecast_ledger.csv"))
+          numeric = {"prediction_mwh", "lower_mwh", "upper_mwh", "actual_mwh"}
+          attachable = {"actual_mwh", "actual_observed_at_utc"}
+          for key, old in before.items():
+              if key not in after:
+                  raise RuntimeError("A previously issued prediction was removed")
+              new = after[key]
+              for column, value in old.items():
+                  if column in attachable and not value:
+                      continue
+                  same = Decimal(value) == Decimal(new[column]) if column in numeric and value else value == new[column]
+                  if not same:
+                      raise RuntimeError(f"Previously recorded ledger value changed: {key}, {column}")
+          for row in after.values():
+              target = datetime.fromisoformat(row["timestamp_utc"])
+              if target - timedelta(hours=1) < datetime.fromisoformat(row["issued_at_utc"]):
+                  raise RuntimeError("A recorded live prediction was issued after its target began")
+              if row["actual_mwh"] and (not row["actual_observed_at_utc"] or target > datetime.fromisoformat(row["actual_observed_at_utc"])):
+                  raise RuntimeError("An actual was attached before its target interval ended")
+          print(f"Frozen benchmark unchanged; preserved {len(before)} issued predictions and verified {len(after)} ledger rows")
+          PY
+
+      - name: Finalize a fresh dashboard or visibly retain the last good result
+        id: finalize
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        env:
+          GRID_TEST_OUTCOME: ${{ steps.tests.outcome }}
+          GRID_REFRESH_OUTCOME: ${{ steps.refresh.outcome }}
+          GRID_VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          import html, json, os, re, shutil
+          from pathlib import Path
+          backup = Path(os.environ["RUNNER_TEMP"]) / "grid-last-good"
+          outcomes = {name: os.environ[f"GRID_{name.upper()}_OUTCOME"] for name in ("test", "refresh", "verify")}
+          success = all(value == "success" for value in outcomes.values())
+          site = Path("site")
+          if not success:
+              # Even a killed refresh process cannot leave a partly rewritten
+              # result claiming freshness. Preserve the previous display and
+              # its original forecast/source timestamps, then mark it stale.
+              shutil.rmtree(site, ignore_errors=True)
+              shutil.copytree(backup / "site", site)
+              shutil.copy2(backup / "production_model.json", "artifacts/production_model.json")
+              if outcomes["verify"] != "success":
+                  for name in ("data/hourly.csv", "data/source_manifest.json", "state/forecast_ledger.csv"):
+                      shutil.copy2(backup / name, name)
+              now = datetime.now(timezone.utc)
+              created = now.isoformat()
+              attempt = f"github-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+              url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              failed = ", ".join(f"{name}: {value}" for name, value in outcomes.items() if value != "success")
+              reason = f"Production run failed ({failed}). The last successful result is retained with its original timestamps. Workflow: {url}"
+              runs_path = Path("state/runs.json")
+              try:
+                  runs = json.loads(runs_path.read_text())
+                  if not isinstance(runs, list):
+                      raise ValueError("Run history is not a list")
+              except (ValueError, OSError):
+                  runs = json.loads((backup / "state/runs.json").read_text())
+              started = datetime.fromisoformat((backup / "attempt_started_utc.txt").read_text())
+              this_attempt = [r for r in runs if datetime.fromisoformat(r["created_at_utc"]) >= started]
+              failures = [r for r in this_attempt if r.get("status") == "error"]
+              if failures and failures[-1].get("reason"):
+                  reason = f"{failures[-1]['reason'][:500]} Last successful result retained. Workflow: {url}"
+              # One logical record per workflow attempt. This also replaces a
+              # premature pipeline success if the process died during rendering.
+              runs = [r for r in runs if r.get("run_id") != attempt and r not in this_attempt]
+              runs.append({"run_id": attempt, "created_at_utc": created, "status": "error", "reason": reason, "workflow_url": url})
+              runs = runs[-90:]
+              runs_path.write_text(json.dumps(runs, indent=2) + "\n")
+              payload = json.loads((site / "dashboard.json").read_text())
+              payload["run"].update(id=attempt, created_at_utc=created, status="error", status_note=reason)
+              payload["forecast"].update(status="stale", reason="Latest production run failed. These are the previous successfully issued predictions, not a new forecast.")
+              payload["monitoring"]["daily_runs"] = runs
+              payload["data"]["source_age_hours"] = (now - datetime.fromisoformat(payload["data"]["latest_actual_utc"].replace("Z", "+00:00"))).total_seconds() / 3600
+              (site / "dashboard.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+              status = {"status": "error", "run_id": attempt, "reason": reason, "last_success_utc": payload["run"]["last_success_utc"], "workflow_url": url}
+              (site / "status.json").write_text(json.dumps(status, indent=2) + "\n")
+              manifest = {"run": payload["run"], "data": payload["data"], "forecast": {k: v for k, v in payload["forecast"].items() if k != "points"}}
+              (site / "run_manifest.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
+              shutil.copy2("state/forecast_ledger.csv", site / "forecast_ledger.csv")
+              page = (site / "index.html").read_text()
+              embedded = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+              pattern = r'(<script id="grid-data" type="application/json">).*?(</script>)'
+              page, count = re.subn(pattern, lambda match: match.group(1) + embedded + match.group(2), page, flags=re.S)
+              if count != 1:
+                  raise RuntimeError("Last-good dashboard has no unique embedded data block")
+              page = re.sub(r'<aside id="workflow-failure".*?</aside>\s*', "", page, flags=re.S)
+              banner = '<aside id="workflow-failure" role="alert" style="padding:16px 24px;background:#561c24;color:#fff;font:600 15px/1.5 system-ui">Refresh failed. Showing the last successful forecast. <a style="color:#fff;text-decoration:underline" href="' + html.escape(url, quote=True) + '">View the failed run</a></aside>'
+              if "<body>" not in page:
+                  raise RuntimeError("Last-good dashboard has no body element")
+              (site / "index.html").write_text(page.replace("<body>", "<body>" + banner, 1))
+          else:
+              payload = json.loads((site / "dashboard.json").read_text())
+              if payload["run"]["status"] != "success" or payload["forecast"]["status"] != "ready":
+                  raise RuntimeError("Successful pipeline did not produce a ready forecast")
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+              output.write("ready=true\n")
+          print("Publication prepared:", "fresh forecast" if success else "visible failure with last-good forecast")
+          PY
+
+      - name: Persist canonical data, ledger, run history and dashboard
+        id: persist
+        if: ${{ !cancelled() && steps.finalize.outputs.ready == 'true' }}
+        run: |
+          set -euo pipefail
+          grid_state_dir="$GITHUB_WORKSPACE/grid-state"
+          python - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          saved = Path(os.environ["GITHUB_WORKSPACE"]) / "grid-state"
+          for name in ("data/hourly.csv", "data/source_manifest.json", "state/forecast_ledger.csv", "state/runs.json", "artifacts/production_model.json"):
+              destination = saved / name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(name, destination)
+          shutil.rmtree(saved / "site", ignore_errors=True)
+          shutil.copytree("site", saved / "site")
+          PY
+          git -C "$grid_state_dir" add -- data/hourly.csv data/source_manifest.json state/forecast_ledger.csv state/runs.json artifacts/production_model.json site
+          git -C "$grid_state_dir" config user.name "github-actions[bot]"
+          git -C "$grid_state_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git -C "$grid_state_dir" diff --cached --quiet; then
+            git -C "$grid_state_dir" commit -m "Record JEA production run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            # A conflicting external state edit fails explicitly. Never force.
+            git -C "$grid_state_dir" push origin HEAD:refs/heads/data
+          fi
+
+      - name: Retain the newly trained trusted model
+        if: ${{ !cancelled() && steps.refresh.outcome == 'success' && steps.verify.outcome == 'success' && steps.persist.outcome == 'success' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: jea-model-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            source/artifacts/production_model.joblib
+            source/artifacts/production_model.json
+            source/data/source_manifest.json
+            source/artifacts/evaluation/selection.json
+            source/requirements-lock.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Retain run evidence, including failures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: jea-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            source/state/
+            source/data/source_manifest.json
+            source/site/status.json
+            source/site/run_manifest.json
+            ${{ runner.temp }}/grid-refresh.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload fresh or explicitly stale Pages result
+        id: pages_upload
+        if: ${{ !cancelled() && steps.finalize.outputs.ready == 'true' && steps.persist.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: source/site
+          name: github-pages-${{ github.run_attempt }}
+          retention-days: 1
+
+      - name: Record production outcomes
+        if: ${{ always() }}
+        env:
+          GRID_REFRESH_OUTCOME: ${{ steps.refresh.outcome }}
+          GRID_VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          GRID_PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+          GRID_PAGES_OUTCOME: ${{ steps.pages_upload.outcome }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          lines = ["## Grid Forecast Lab production run", "", "Scheduled daily at **18:37 UTC** (13:37 EST / 14:37 EDT), subject to GitHub scheduling delays.", ""]
+          for name in ("refresh", "verify", "persist", "pages"):
+              lines.append(f"- {name}: {os.environ[f'GRID_{name.upper()}_OUTCOME']}")
+          lines += ["", "A failed refresh remains a failed workflow even when the last-good dashboard is successfully republished with a visible failure state.", ""]
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as output:
+              output.write("\n".join(lines))
+          PY
+
+  deploy:
+    needs: refresh
+    # A refresh failure must still deploy its explicitly stale status page.
+    if: ${{ always() && !cancelled() && needs.refresh.outputs.pages_ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the prepared forecast or visible failure state
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

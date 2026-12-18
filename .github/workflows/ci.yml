@@ -1,0 +1,53 @@
+name: Validate forecasting contracts
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grid-forecast-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out proposed source
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Install the exact tested dependency set
+        run: |
+          python -m pip install -r requirements-lock.txt
+          python -m pip install --no-deps --no-build-isolation -e .
+          python -m pip check
+
+      - name: Verify real-data, leakage, ledger, artifact and API contracts
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify the committed canonical snapshot
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from grid_forecast.data import load_cached
+          data, metadata = load_cached(Path("data"))
+          print(f"Verified {len(data):,} real source rows; latest actual: {metadata['latest_actual_utc']}")
+          PY
