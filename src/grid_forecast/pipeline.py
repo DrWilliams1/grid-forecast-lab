@@ -19,6 +19,19 @@ from .models import LABELS, fit_estimator, predict, regression_metrics, residual
 LIVE_MIN_OBSERVED_FRACTION = .75
 
 
+class SourceNotReadyError(ValueError):
+    """Reported actuals do not reach the unchanged future forecast cutoff."""
+
+    def __init__(self, origin_utc, cutoff_utc, latest_actual_utc, message=None):
+        self.origin_utc = utc(origin_utc)
+        self.cutoff_utc = utc(cutoff_utc)
+        self.latest_actual_utc = utc(latest_actual_utc)
+        super().__init__(message or (
+            f"Source stale for this forecast: need actuals through {self.cutoff_utc.isoformat()}; "
+            f"latest is {self.latest_actual_utc.isoformat()}"
+        ))
+
+
 def now_utc() -> pd.Timestamp:
     return pd.Timestamp(datetime.now(timezone.utc))
 
@@ -41,13 +54,69 @@ def latest_actual(data: pd.DataFrame) -> pd.Timestamp:
     return utc(pd.to_datetime(data.loc[valid, "timestamp_utc"], utc=True).max())
 
 
+def source_check_diagnostics(data: pd.DataFrame, source: dict, origin_utc, *,
+                             acquire_source: bool, source_changed: bool | None) -> dict:
+    """Describe the acquisition that returned in this attempt, not the old forecast.
+
+    Required-interval counts include every expected UTC hour after the latest
+    valid actual through the unchanged cutoff, inclusive. Missing-reported and
+    imputed counts overlap when an imputed value replaces an absent report.
+    Cached mode retains the source receipt's old timestamps and explicitly does
+    not claim a new network check.
+    """
+    stamp = lambda value: None if value is None or pd.isna(value) else utc(value).isoformat().replace("+00:00", "Z")
+    stamps = pd.DatetimeIndex(pd.to_datetime(data.timestamp_utc, utc=True))
+    values = data.demand_mwh.to_numpy(dtype=float)
+    reported = np.isfinite(values)
+    latest = latest_actual(data)
+    origin = utc(origin_utc) if origin_utc is not None else None
+    cutoff = origin - pd.Timedelta(hours=FEATURE_DELAY_HOURS) if origin is not None else None
+    shortfall = max(0., (cutoff - latest).total_seconds() / 3600) if cutoff is not None else None
+    interval = None
+    if cutoff is not None:
+        needed = pd.date_range(latest + pd.Timedelta(hours=1), cutoff, freq="h") if latest < cutoff else pd.DatetimeIndex([], tz="UTC")
+        indexed = data.set_index(stamps).reindex(needed)
+        demand = indexed.demand_mwh.to_numpy(dtype=float)
+        valid = indexed.valid_target.eq(True).to_numpy() & np.isfinite(demand) & (demand > 0)
+        interval = {
+            "start_utc": stamp(needed[0]) if len(needed) else None,
+            "end_utc": stamp(needed[-1]) if len(needed) else None,
+            "hours": int(len(needed)),
+            "missing_reported_hours": int((~np.isfinite(demand)).sum()),
+            "imputed_hours": int(indexed.is_imputed.eq(True).sum()) if "is_imputed" in indexed else 0,
+            "invalid_target_hours": int((~valid).sum()),
+        }
+    receipt_fields = (
+        "source_url", "source_sha256", "canonical_sha256", "source_checked_at",
+        "source_retrieved_at", "source_last_modified", "source_response_date",
+        "source_etag", "rows", "reported_observations", "valid_observations",
+        "imputed_observations", "trailing_unreported_hours", "trailing_forecast_only",
+    )
+    return {
+        "acquired_in_attempt": True,
+        "acquisition_mode": "live" if acquire_source else "cached",
+        "freshly_checked": bool(acquire_source),
+        **{key: source.get(key) for key in receipt_fields},
+        "source_changed": source_changed,
+        "latest_reported_utc": stamp(stamps[reported].max()) if reported.any() else None,
+        "latest_actual_utc": stamp(latest),
+        "workbook_end_utc": source.get("end_utc", stamp(stamps.max())),
+        "forecast_origin_utc": stamp(origin),
+        "required_cutoff_utc": stamp(cutoff),
+        "shortfall_hours": shortfall,
+        "required_interval": interval,
+        "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap.",
+    }
+
+
 def train_production(data: pd.DataFrame, selected: str, origin_utc, artifact_dir: Path) -> dict:
     origin = utc(origin_utc)
     if origin != origin.floor("h"):
         raise ValueError("Forecast origin must be a whole UTC hour")
     cutoff = origin - pd.Timedelta(hours=FEATURE_DELAY_HOURS)
-    if latest_actual(data) < cutoff:
-        raise ValueError(f"Source stale for this forecast: need actuals through {cutoff.isoformat()}; latest is {latest_actual(data).isoformat()}")
+    latest = latest_actual(data)
+    if latest < cutoff:
+        raise SourceNotReadyError(origin, cutoff, latest)
     x = build_features(data, available_through=cutoff)
     d = data.set_index(pd.DatetimeIndex(pd.to_datetime(data.timestamp_utc, utc=True)))
     y = d.demand_mwh.astype(float)
@@ -98,8 +167,9 @@ def build_forecast(data: pd.DataFrame, bundle: dict, origin_utc, issued_at=None)
     if origin < issued:
         raise ValueError("A live forecast must begin at or after its actual issuance time")
     cutoff = origin - pd.Timedelta(hours=FEATURE_DELAY_HOURS)
-    if latest_actual(data) < cutoff:
-        raise ValueError("Source is too stale for the requested future forecast")
+    latest = latest_actual(data)
+    if latest < cutoff:
+        raise SourceNotReadyError(origin, cutoff, latest, "Source is too stale for the requested future forecast")
     if utc(bundle["availability_cutoff_utc"]) > cutoff:
         raise ValueError("Model/calibration uses labels unavailable at the requested origin")
     targets = pd.date_range(origin + pd.Timedelta(hours=1), periods=24, freq="h")
@@ -240,6 +310,8 @@ def refresh(root: Path, *, acquire_source=True) -> dict:
     root = Path(root).resolve()
     started = now_utc()
     run_id = started.strftime("%Y%m%dT%H%M%SZ")
+    data = source = origin = None
+    source_changed = None
     try:
         # Capture the previous digest before acquisition replaces its manifest.
         previous_source_sha = None
@@ -272,7 +344,7 @@ def refresh(root: Path, *, acquire_source=True) -> dict:
         monitoring["daily_runs"] = append_run(root / "state", record)
         payload = {
             "project": {"title": "Grid Forecast Lab", "series": "JEA", "region": "Jacksonville, Florida", "author": "Joe B. Williams, PhD", "source_url": source["source_url"], "about_url": "https://www.eia.gov/electricity/930-content/about.html", "repo_url": "https://github.com/DrWilliams1/grid-forecast-lab", "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions"},
-            "run": {"id": run_id, "created_at_utc": record["created_at_utc"], "status": "success", "schedule_utc": "18:37 UTC daily", "last_success_utc": record["created_at_utc"], "model_version": bundle["model_version"], "data_sha256": source["canonical_sha256"], "source_sha256": source["source_sha256"], "source_last_modified": source.get("source_last_modified"), "source_retrieved_at": source["source_retrieved_at"], "status_note": "Daily batch forecast from reported EIA demand; publication delay is explicit."},
+            "run": {"id": run_id, "created_at_utc": record["created_at_utc"], "status": "success", "schedule_utc": "18:37 UTC daily; recovery checks 22:37 / 02:37 UTC", "last_success_utc": record["created_at_utc"], "model_version": bundle["model_version"], "data_sha256": source["canonical_sha256"], "source_sha256": source["source_sha256"], "source_last_modified": source.get("source_last_modified"), "source_retrieved_at": source["source_retrieved_at"], "status_note": "Daily batch forecast from reported EIA demand; publication delay is explicit."},
             "data": {**{k: source[k] for k in ("start_utc", "end_utc", "latest_actual_utc", "rows", "reported_observations", "internal_missing", "trailing_forecast_only", "offset_flags")}, "source_age_hours": float((now_utc() - latest_actual(data)).total_seconds() / 3600), "feature_delay_hours": FEATURE_DELAY_HOURS, "source_note": "Reported demand is preserved. EIA-imputed targets and future forecast-only rows are not treated as observed demand."},
             "forecast": forecast, "evaluation": evaluation, "monitoring": monitoring,
             "downloads": {"forecast_csv": "forecast.csv", "evaluation_csv": "holdout_predictions.csv", "model_card": "model_card.md", "data_quality": "data_quality.json", "manifest": "run_manifest.json"},
@@ -285,18 +357,38 @@ def refresh(root: Path, *, acquire_source=True) -> dict:
         atomic_json(site / "data_quality.json", source)
         atomic_json(site / "model_metadata.json", {k: v for k, v in bundle.items() if k != "estimator"})
         atomic_json(site / "status.json", {"status": "success", "run_id": run_id, "last_success_utc": record["created_at_utc"], "latest_actual_utc": source["latest_actual_utc"], "forecast_origin_utc": forecast["origin_utc"]})
+        # A successful new forecast supersedes the optional failed-attempt file.
+        (site / "latest_source_check.json").unlink(missing_ok=True)
         (site / "model_card.md").write_text(model_card(root, payload, bundle))
         render_site(root, payload)
         return payload
     except Exception as exc:
-        record = {"run_id": run_id, "created_at_utc": now_utc().isoformat(), "status": "error", "reason": str(exc)[:500]}
+        failure_type = "source_not_ready" if isinstance(exc, SourceNotReadyError) else "pipeline_error"
+        record = {"run_id": run_id, "created_at_utc": now_utc().isoformat(), "status": "error", "reason": str(exc)[:500], "failure_type": failure_type}
+        check = None
+        if data is not None and source is not None:
+            check = source_check_diagnostics(data, source, origin, acquire_source=acquire_source, source_changed=source_changed)
+            record["latest_source_check"] = check
         runs = append_run(root / "state", record)
         previous = root / "site/dashboard.json"
+        status = {"status": "error", "run_id": run_id, "reason": record["reason"], "last_success_utc": None, "failure_type": failure_type}
+        if check is not None:
+            status["latest_source_check"] = check
+            atomic_json(root / "site/latest_source_check.json", check)
+        else:
+            # Do not label an older attempt's receipt as this failed acquisition.
+            (root / "site/latest_source_check.json").unlink(missing_ok=True)
         if previous.exists():
             payload = json.loads(previous.read_text())
-            payload["run"].update(id=run_id, created_at_utc=record["created_at_utc"], status="error", status_note=record["reason"])
+            payload.pop("latest_source_check", None)
+            payload["run"].pop("source_check_verified", None)
+            payload["run"].update(id=run_id, created_at_utc=record["created_at_utc"], status="error", status_note=record["reason"], failure_type=failure_type)
+            payload["run"].pop("latest_source_check", None)
+            if check is not None:
+                payload["run"]["latest_source_check"] = check
             payload["forecast"].update(status="stale", reason="Latest refresh failed. This is the previous successfully issued forecast, not a newly generated forecast.")
             payload["monitoring"]["daily_runs"] = runs
             render_site(root, payload)
-            atomic_json(root / "site/status.json", {"status": "error", "run_id": run_id, "reason": record["reason"], "last_success_utc": payload["run"]["last_success_utc"]})
+            status["last_success_utc"] = payload["run"]["last_success_utc"]
+        atomic_json(root / "site/status.json", status)
         raise
