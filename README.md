@@ -39,6 +39,10 @@ Eastern and UTC display modes keep the time convention explicit. Charts support 
 
 The automation schedule is **18:37 UTC daily**: **1:37 p.m. Eastern Standard Time** or **2:37 p.m. Eastern Daylight Time**. The UTC schedule stays fixed through daylight saving time. It is a scheduled start, not a guaranteed publication deadline; source availability, job queues, processing, and deployment affect when the update appears. GitHub documents possible delays and dropped scheduled jobs, and public scheduled workflows may be disabled after prolonged repository inactivity. See the [GitHub scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) and check the actual [Actions history](https://github.com/DrWilliams1/grid-forecast-lab/actions).
 
+**Automatic source recovery:** two additional checks run at **22:37 and 02:37 UTC** (5:37 p.m. and 9:37 p.m. EST; one hour later in EDT). Each can request one normal production refresh only when a verified live source check in the preceding 24 hours was blocked by missing reported demand. Its run ID and attempt must match the newest main-branch refresh, which must have completed with failure. A healthy run, another failure type, an obsolete or unverified/cached receipt, or an already active production refresh causes a skip. There is no recursive retry loop. The ordinary freshness, feature-coverage, immutable-ledger, and frozen-benchmark checks still govern every requested refresh.
+
+When upstream observations are unavailable, the dashboard distinguishes the **latest source check** from the **source vintage used for the retained forecast**. The waiting banner and `latest_source_check.json` show the actual retrieval time, required cutoff, latest valid actual, missing/imputed interval counts, and source fingerprints. Estimated or adjusted source values are not relabeled as reported demand. A successful deployment of that waiting page does not mean that a new forecast was issued.
+
 A refresh performs this sequence:
 
 1. Fetch or conditionally revalidate the official EIA JEA workbook, recording retrieval metadata and SHA-256 hashes.
