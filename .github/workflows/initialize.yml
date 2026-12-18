@@ -1,0 +1,55 @@
+name: Initialize reviewed project files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: grid-initialize
+  cancel-in-progress: false
+
+jobs:
+  initialize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify and unpack the reviewed source archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, zipfile
+          archive = Path('grid-source.zip')
+          expected = '68908c1c3fd1da01106d510a2585255f8e4c9f267a8bf7d532c1b7c75baa18e2'
+          if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+              raise RuntimeError('Reviewed source package checksum mismatch')
+          allowed = {'src', 'web', 'tests', 'docs', 'site', 'state', 'artifacts', 'data'}
+          root_files = {'README.md', 'LICENSE', 'DASHBOARD_CONTRACT.md', 'Dockerfile', 'pyproject.toml', 'requirements-lock.txt', '.gitignore'}
+          with zipfile.ZipFile(archive) as package:
+              manifest = json.loads(package.read('BOOTSTRAP_MANIFEST.json'))
+              if len(manifest) != 40 or set(package.namelist()) != set(manifest) | {'BOOTSTRAP_MANIFEST.json'}:
+                  raise RuntimeError('Unexpected source archive members')
+              for name, receipt in manifest.items():
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or '..' in path.parts or not (name in root_files or path.parts[0] in allowed):
+                      raise RuntimeError(f'Unsafe archive path: {name}')
+                  content = package.read(name)
+                  if len(content) != receipt['bytes'] or hashlib.sha256(content).hexdigest() != receipt['sha256']:
+                      raise RuntimeError(f'Source member checksum mismatch: {name}')
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(content)
+              Path('BOOTSTRAP_MANIFEST.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          print('Verified and restored all 40 reviewed project files.')
+          PY
+      - name: Commit the verified source and benchmark
+        run: |
+          git add -- README.md LICENSE DASHBOARD_CONTRACT.md Dockerfile pyproject.toml requirements-lock.txt .gitignore BOOTSTRAP_MANIFEST.json src web tests docs site state artifacts data
+          git rm -- grid-source.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish reviewed forecasting pipeline, dashboard, and frozen benchmark"
+          git push origin HEAD:refs/heads/main
