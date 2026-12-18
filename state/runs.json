@@ -25,5 +25,16 @@
     "forecast_origin_utc": "2026-12-18T03:00:00+00:00",
     "model": "hgb_small",
     "source_changed": true
+  },
+  {
+    "run_id": "20261218T023004Z",
+    "created_at_utc": "2026-12-18T02:31:01.093807+00:00",
+    "status": "success",
+    "latest_actual_utc": "2026-12-17T05:00:00Z",
+    "forecast_origin_utc": "2026-12-18T03:00:00+00:00",
+    "model": "hgb_small",
+    "source_changed": false,
+    "source_sha256": "b415c63ce0c83ce24d21a141a858758ccf8ec258c797ffdf1d3663c330a54d78",
+    "canonical_sha256": "86a22fb8a8878de5aa5fc12d882a055a9e78a11e754e3592a36ca1e5ca030407"
   }
 ]

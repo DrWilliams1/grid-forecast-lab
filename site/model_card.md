@@ -1,6 +1,6 @@
 # Grid Forecast Lab — model card
 
-Independent research project by Joe B. Williams, PhD. Source: U.S. Energy Information Administration, JEA workbook, retrieved 2026-12-18T02:18:39.031388Z.
+Independent research project by Joe B. Williams, PhD. Source: U.S. Energy Information Administration, JEA workbook, retrieved 2026-12-18T02:30:06.158301Z.
 
 ## Task and status
 
