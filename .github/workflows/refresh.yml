@@ -197,6 +197,7 @@ jobs:
           from datetime import datetime, timezone
           import html, json, os, re, shutil
           from pathlib import Path
+          from zoneinfo import ZoneInfo
           backup = Path(os.environ["RUNNER_TEMP"]) / "grid-last-good"
           outcomes = {name: os.environ[f"GRID_{name.upper()}_OUTCOME"] for name in ("test", "refresh", "verify")}
           success = all(value == "success" for value in outcomes.values())
@@ -229,21 +230,45 @@ jobs:
               failures = [r for r in this_attempt if r.get("status") == "error"]
               if failures and failures[-1].get("reason"):
                   reason = f"{failures[-1]['reason'][:500]} Last successful result retained. Workflow: {url}"
+              # The retained forecast keeps its original source provenance.
+              # Expose this attempt's newer source check separately, and only
+              # after the canonical snapshot/ledger verification succeeded.
+              failure_type = "pipeline_error"
+              latest_source_check = None
+              if outcomes["test"] == "success" and outcomes["verify"] == "success" and failures:
+                  candidate = failures[-1].get("latest_source_check")
+                  current_source = json.loads(Path("data/source_manifest.json").read_text())
+                  if isinstance(candidate, dict) and candidate.get("source_sha256") == current_source.get("source_sha256") and candidate.get("canonical_sha256") == current_source.get("canonical_sha256"):
+                      latest_source_check = candidate
+                      failure_type = failures[-1].get("failure_type", "pipeline_error")
+              attempt_details = {"failure_type": failure_type, "source_check_verified": latest_source_check is not None}
+              if latest_source_check is not None:
+                  attempt_details["latest_source_check"] = latest_source_check
               # One logical record per workflow attempt. This also replaces a
               # premature pipeline success if the process died during rendering.
               runs = [r for r in runs if r.get("run_id") != attempt and r not in this_attempt]
-              runs.append({"run_id": attempt, "created_at_utc": created, "status": "error", "reason": reason, "workflow_url": url})
+              runs.append({"run_id": attempt, "created_at_utc": created, "status": "error", "reason": reason, "workflow_url": url, **attempt_details})
               runs = runs[-90:]
               runs_path.write_text(json.dumps(runs, indent=2) + "\n")
               payload = json.loads((site / "dashboard.json").read_text())
+              payload.pop("latest_source_check", None)
+              payload["run"].pop("latest_source_check", None)
               payload["run"].update(id=attempt, created_at_utc=created, status="error", status_note=reason)
+              payload["run"].update(attempt_details)
+              payload["run"]["schedule_utc"] = "18:37 UTC daily; recovery checks 22:37 / 02:37 UTC"
+              (site / "latest_source_check.json").unlink(missing_ok=True)
+              if latest_source_check is not None:
+                  payload["latest_source_check"] = latest_source_check
+                  (site / "latest_source_check.json").write_text(json.dumps(latest_source_check, indent=2, allow_nan=False) + "\n")
               payload["forecast"].update(status="stale", reason="Latest production run failed. These are the previous successfully issued predictions, not a new forecast.")
               payload["monitoring"]["daily_runs"] = runs
               payload["data"]["source_age_hours"] = (now - datetime.fromisoformat(payload["data"]["latest_actual_utc"].replace("Z", "+00:00"))).total_seconds() / 3600
               (site / "dashboard.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
-              status = {"status": "error", "run_id": attempt, "reason": reason, "last_success_utc": payload["run"]["last_success_utc"], "workflow_url": url}
+              status = {"status": "error", "run_id": attempt, "reason": reason, "last_success_utc": payload["run"]["last_success_utc"], "workflow_url": url, **attempt_details}
               (site / "status.json").write_text(json.dumps(status, indent=2) + "\n")
               manifest = {"run": payload["run"], "data": payload["data"], "forecast": {k: v for k, v in payload["forecast"].items() if k != "points"}}
+              if latest_source_check is not None:
+                  manifest["latest_source_check"] = latest_source_check
               (site / "run_manifest.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
               shutil.copy2("state/forecast_ledger.csv", site / "forecast_ledger.csv")
               page = (site / "index.html").read_text()
@@ -253,7 +278,20 @@ jobs:
               if count != 1:
                   raise RuntimeError("Last-good dashboard has no unique embedded data block")
               page = re.sub(r'<aside id="workflow-failure".*?</aside>\s*', "", page, flags=re.S)
-              banner = '<aside id="workflow-failure" role="alert" style="padding:16px 24px;background:#561c24;color:#fff;font:600 15px/1.5 system-ui">Refresh failed. Showing the last successful forecast. <a style="color:#fff;text-decoration:underline" href="' + html.escape(url, quote=True) + '">View the failed run</a></aside>'
+              if failure_type == "source_not_ready" and latest_source_check is not None:
+                  def eastern(value):
+                      return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York")).strftime("%b %d, %I:%M %p %Z")
+                  check = latest_source_check
+                  detail = (f"Source checked {eastern(check['source_checked_at'])}. Reported demand ends {eastern(check['latest_actual_utc'])}; "
+                            f"this attempt needed it through {eastern(check['required_cutoff_utc'])} ({check['shortfall_hours']:g} hours short). "
+                            "Estimated source values are not used as actual demand. The previous forecast remains visible with its original dates.")
+                  banner = ('<aside id="workflow-failure" role="alert" style="padding:16px 24px;background:#583c20;color:#fff;font:400 15px/1.5 system-ui">'
+                            '<strong>Waiting for reported JEA data.</strong><p style="margin:6px 0 10px;max-width:1100px">' + html.escape(detail) + '</p>'
+                            '<a style="color:#fff;text-decoration:underline;margin-right:20px" href="latest_source_check.json">Inspect the latest source check</a>'
+                            '<a style="color:#fff;text-decoration:underline" href="' + html.escape(url, quote=True) + '">View this attempt</a>'
+                            '<p style="margin:8px 0 0;font-size:13px">Two daily recovery checks can request another refresh. Source availability and GitHub queue timing still apply.</p></aside>')
+              else:
+                  banner = '<aside id="workflow-failure" role="alert" style="padding:16px 24px;background:#561c24;color:#fff;font:600 15px/1.5 system-ui">Refresh failed. Showing the last successful forecast. <a style="color:#fff;text-decoration:underline" href="' + html.escape(url, quote=True) + '">View the failed run</a></aside>'
               if "<body>" not in page:
                   raise RuntimeError("Last-good dashboard has no body element")
               (site / "index.html").write_text(page.replace("<body>", "<body>" + banner, 1))
@@ -316,6 +354,7 @@ jobs:
             source/data/source_manifest.json
             source/site/status.json
             source/site/run_manifest.json
+            source/site/latest_source_check.json
             ${{ runner.temp }}/grid-refresh.log
           if-no-files-found: warn
           retention-days: 14
@@ -340,7 +379,7 @@ jobs:
           python - <<'PY'
           import os
           from pathlib import Path
-          lines = ["## Grid Forecast Lab production run", "", "Scheduled daily at **18:37 UTC** (13:37 EST / 14:37 EDT), subject to GitHub scheduling delays.", ""]
+          lines = ["## Grid Forecast Lab production run", "", "Scheduled daily at **18:37 UTC** (13:37 EST / 14:37 EDT), subject to GitHub scheduling delays.", "Source recovery checks at **22:37 and 02:37 UTC** request at most one refresh each when the latest verified live source check is waiting for reported demand.", ""]
           for name in ("refresh", "verify", "persist", "pages"):
               lines.append(f"- {name}: {os.environ[f'GRID_{name.upper()}_OUTCOME']}")
           lines += ["", "A failed refresh remains a failed workflow even when the last-good dashboard is successfully republished with a visible failure state.", ""]

@@ -1,0 +1,39 @@
+name: Check for recovery of reported JEA data
+
+on:
+  schedule:
+    # Two bounded recovery opportunities after the primary 18:37 UTC run.
+    # December/EST: 17:37 and 21:37 Eastern; GitHub schedules are best effort.
+    - cron: "37 22 * * *"
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: grid-forecast-source-recovery
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out reviewed recovery logic
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Dispatch at most one eligible recovery refresh
+        env:
+          PYTHONPATH: src
+          GRID_GITHUB_TOKEN: ${{ github.token }}
+        run: python -m grid_forecast.recovery
