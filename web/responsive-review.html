@@ -8,6 +8,7 @@
   <style>
     :root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193c30;background:#e8ecdf}
     *{box-sizing:border-box}body{margin:0}header{padding:22px 28px;background:#fbfcf7;border-bottom:1px solid #c6cfbe}h1{margin:0 0 8px;font-size:23px;line-height:1.3;letter-spacing:-.5px}p{margin:0;color:#4c6356;line-height:1.5;font-size:13px}.eyebrow{margin-bottom:8px;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}label{font-weight:600;font-size:13px}select{min-height:44px;padding:8px 30px 8px 12px;border:1px solid #aab9a2;border-radius:5px;background:white;color:#193c30;font:16px system-ui,sans-serif}select:focus-visible,a:focus-visible{outline:3px solid #3266ad;outline-offset:4px}output{font:12px ui-monospace,monospace;color:#425b4b}a{color:#234f3b;font-size:13px;text-underline-offset:4px}.stage{padding:24px;overflow-x:auto;overscroll-behavior-x:contain}.frame-shell{width:max-content;margin:0 auto;padding:8px;border:1px solid #aebda4;border-radius:11px;background:#d1dac8;box-shadow:0 8px 28px #263c2520}iframe{display:block;width:390px;height:820px;border:0;border-radius:4px;background:#f5f3e9}.note{max-width:720px;margin:0 auto;padding:0 24px 24px;text-align:center;font-size:12px}@media(max-width:560px){header{padding:18px}.stage{padding:16px}.controls{gap:10px}h1{font-size:21px}}
+    .reload{min-height:44px;padding:9px 14px;border:1px solid #234f3b;border-radius:5px;background:#234f3b;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}.reload:hover{background:#193c30}.reload:focus-visible{outline:3px solid #3266ad;outline-offset:4px}
   </style>
 </head>
 <body>
@@ -24,6 +25,7 @@
         <option value="1280">1280 px · desktop</option>
       </select>
       <output id="review-size" for="review-width" aria-live="polite">390 × 820 CSS px</output>
+      <button class="reload" id="review-reload" type="button" aria-controls="review-frame">Reload latest dashboard</button>
       <a href="./index.html#forecast" target="_blank" rel="noopener noreferrer">Open dashboard in a new tab</a>
     </div>
   </header>
@@ -39,7 +41,10 @@
       const control=document.getElementById('review-width');
       const frame=document.getElementById('review-frame');
       const size=document.getElementById('review-size');
+      const reload=document.getElementById('review-reload');
       const allowed=new Set([320,390,768,1280]);
+      const reloadDashboard=()=>{frame.src='./index.html?review='+Date.now()+'#forecast';};
+      reload.addEventListener('click',reloadDashboard);
       control.addEventListener('change',()=>{
         const width=Number(control.value);
         if(!allowed.has(width))return;
@@ -48,6 +53,7 @@
         frame.title='Grid Forecast Lab dashboard at '+width+' pixels wide';
         size.textContent=width+' × 820 CSS px';
       });
+      reloadDashboard();
     })();
   </script>
 </body>
