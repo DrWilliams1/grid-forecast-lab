@@ -447,6 +447,59 @@ class ProductionAndAPIContractTests(unittest.TestCase):
             self.assertIn("outage", status["reason"])
             self.assertFalse((root / "state/forecast_ledger.csv").exists())
 
+    def test_refresh_reports_source_byte_changes_against_the_prior_manifest(self):
+        current_sha = json.loads((FIXTURES / "provenance.json").read_text())["source_sha256"]
+        cases = (
+            ("unchanged", json.dumps({"source_sha256": current_sha}), False),
+            ("changed", json.dumps({"source_sha256": "0" * 64}), True),
+            ("first_acquisition", None, True),
+            ("unreadable_json", "{invalid", True),
+            ("nonobject_json", "[]", True),
+        )
+        observed = self.data.loc[self.data.timestamp_utc.le(self.cutoff)].copy()
+        for name, prior_contents, expected in cases:
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                save_test_cache(root, observed)
+                manifest = root / "data/source_manifest.json"
+                source = json.loads(manifest.read_text())
+                source.update(
+                    source_sha256=current_sha, source_retrieved_at=self.issued.isoformat(),
+                    internal_missing=0, trailing_forecast_only=0,
+                    offset_flags=int(observed.offset_flag.sum()),
+                )
+                if prior_contents is None:
+                    manifest.unlink()
+                else:
+                    manifest.write_text(prior_contents)
+                # This focused orchestration check reuses the real fitted fixture
+                # model and stubs the unrelated frozen benchmark/model-card work.
+                evaluation = root / "artifacts/evaluation"
+                evaluation.mkdir(parents=True)
+                (evaluation / "evaluation.json").write_text("{}")
+                (evaluation / "selection.json").write_text(json.dumps({"selected_model": "ridge"}))
+                (evaluation / "holdout_predictions.csv").write_text("timestamp_utc,actual_mwh\n")
+                (root / "web").mkdir()
+                (root / "web/dashboard.template.html").write_text("<script>const snapshot = __GRID_DATA__;</script>")
+                (root / "state").mkdir()
+                previous_run = {"run_id": "previous-run", "status": "success", "source_changed": True}
+                (root / "state/runs.json").write_text(json.dumps([previous_run]))
+
+                def acquire_fixture(data_dir, *, refresh):
+                    self.assertEqual(data_dir, root / "data")
+                    self.assertTrue(refresh)
+                    # Real acquisition replaces this file. Reading the prior SHA
+                    # afterward would incorrectly report every new source unchanged.
+                    manifest.write_text(json.dumps(source))
+                    return observed, source
+
+                with patch("grid_forecast.data.acquire", side_effect=acquire_fixture), patch("grid_forecast.pipeline.now_utc", return_value=self.issued), patch("grid_forecast.pipeline.train_production", return_value=self.bundle), patch("grid_forecast.pipeline.model_card", return_value="Fixture model card"):
+                    payload = refresh(root)
+                saved = json.loads((root / "state/runs.json").read_text())
+                self.assertEqual(saved[0], previous_run)
+                self.assertIs(saved[-1]["source_changed"], expected)
+                self.assertEqual(payload["monitoring"]["daily_runs"], saved)
+
 
 @unittest.skipUnless((ROOT / "artifacts/evaluation/evaluation.json").is_file(), "Frozen benchmark artifacts not present")
 class FrozenBenchmarkAuditTests(unittest.TestCase):

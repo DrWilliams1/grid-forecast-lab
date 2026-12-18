@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Responsive review · Grid Forecast Lab</title>
+  <style>
+    :root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193c30;background:#e8ecdf}
+    *{box-sizing:border-box}body{margin:0}header{padding:22px 28px;background:#fbfcf7;border-bottom:1px solid #c6cfbe}h1{margin:0 0 8px;font-size:23px;line-height:1.3;letter-spacing:-.5px}p{margin:0;color:#4c6356;line-height:1.5;font-size:13px}.eyebrow{margin-bottom:8px;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}label{font-weight:600;font-size:13px}select{min-height:44px;padding:8px 30px 8px 12px;border:1px solid #aab9a2;border-radius:5px;background:white;color:#193c30;font:16px system-ui,sans-serif}select:focus-visible,a:focus-visible{outline:3px solid #3266ad;outline-offset:4px}output{font:12px ui-monospace,monospace;color:#425b4b}a{color:#234f3b;font-size:13px;text-underline-offset:4px}.stage{padding:24px;overflow-x:auto;overscroll-behavior-x:contain}.frame-shell{width:max-content;margin:0 auto;padding:8px;border:1px solid #aebda4;border-radius:11px;background:#d1dac8;box-shadow:0 8px 28px #263c2520}iframe{display:block;width:390px;height:820px;border:0;border-radius:4px;background:#f5f3e9}.note{max-width:720px;margin:0 auto;padding:0 24px 24px;text-align:center;font-size:12px}@media(max-width:560px){header{padding:18px}.stage{padding:16px}.controls{gap:10px}h1{font-size:21px}}
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">QA · Grid Forecast Lab</p>
+    <h1>Responsive layout review</h1>
+    <p>This unlinked review page displays the published dashboard inside a fixed-width viewport. Its own media queries respond to the selected width.</p>
+    <div class="controls">
+      <label for="review-width">Viewport width</label>
+      <select id="review-width" aria-describedby="review-size">
+        <option value="320">320 px · small phone</option>
+        <option value="390" selected>390 px · phone</option>
+        <option value="768">768 px · tablet</option>
+        <option value="1280">1280 px · desktop</option>
+      </select>
+      <output id="review-size" for="review-width" aria-live="polite">390 × 820 CSS px</output>
+      <a href="./index.html#forecast" target="_blank" rel="noopener noreferrer">Open dashboard in a new tab</a>
+    </div>
+  </header>
+  <main class="stage" aria-label="Dashboard viewport preview">
+    <div class="frame-shell">
+      <iframe id="review-frame" src="./index.html#forecast" title="Grid Forecast Lab dashboard at 390 pixels wide" width="390" height="820"></iframe>
+    </div>
+  </main>
+  <p class="note">Use the dashboard's tabs and controls inside the frame. Scroll within it to review the full page. Widths are CSS pixels; this checks responsive layout without simulating a device or changing browser zoom.</p>
+  <script>
+    (()=>{
+      'use strict';
+      const control=document.getElementById('review-width');
+      const frame=document.getElementById('review-frame');
+      const size=document.getElementById('review-size');
+      const allowed=new Set([320,390,768,1280]);
+      control.addEventListener('change',()=>{
+        const width=Number(control.value);
+        if(!allowed.has(width))return;
+        frame.width=String(width);
+        frame.style.width=width+'px';
+        frame.title='Grid Forecast Lab dashboard at '+width+' pixels wide';
+        size.textContent=width+' × 820 CSS px';
+      });
+    })();
+  </script>
+</body>
+</html>

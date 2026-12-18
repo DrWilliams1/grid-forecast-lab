@@ -182,6 +182,9 @@ def render_site(root: Path, payload: dict):
     temp.replace(site / "index.html")
     atomic_json(site / "dashboard.json", payload)
     atomic_json(site / "run_manifest.json", {"run": payload["run"], "data": payload["data"], "forecast": {k: v for k, v in payload["forecast"].items() if k != "points"}})
+    responsive_review = root / "web/responsive-review.html"
+    if responsive_review.is_file():
+        shutil.copy2(responsive_review, site / "responsive-review.html")
 
 
 def model_card(root: Path, payload: dict, bundle: dict) -> str:
@@ -238,7 +241,17 @@ def refresh(root: Path, *, acquire_source=True) -> dict:
     started = now_utc()
     run_id = started.strftime("%Y%m%dT%H%M%SZ")
     try:
+        # Capture the previous digest before acquisition replaces its manifest.
+        previous_source_sha = None
+        try:
+            previous_source = json.loads((root / "data/source_manifest.json").read_text())
+            if isinstance(previous_source, dict):
+                previous_source_sha = previous_source.get("source_sha256")
+        except (OSError, ValueError):
+            # A first acquisition or unreadable prior manifest has no known match.
+            pass
         data, source = acquire(root / "data", refresh=acquire_source)
+        source_changed = source["source_sha256"] != previous_source_sha
         evaluation_dir = root / "artifacts/evaluation"
         frozen_path = evaluation_dir / "evaluation.json"
         if frozen_path.exists():
@@ -255,7 +268,7 @@ def refresh(root: Path, *, acquire_source=True) -> dict:
             bundle = train_production(data, selection["selected_model"], origin, root / "artifacts")
         forecast = build_forecast(data, bundle, origin, issued_at=now_utc())
         monitoring = update_ledger(root / "state", forecast, data, source["source_sha256"])
-        record = {"run_id": run_id, "created_at_utc": now_utc().isoformat(), "status": "success", "latest_actual_utc": source["latest_actual_utc"], "forecast_origin_utc": forecast["origin_utc"], "model": forecast["model"], "source_changed": bool(source.get("source_changed", True))}
+        record = {"run_id": run_id, "created_at_utc": now_utc().isoformat(), "status": "success", "latest_actual_utc": source["latest_actual_utc"], "forecast_origin_utc": forecast["origin_utc"], "model": forecast["model"], "source_changed": source_changed, "source_sha256": source["source_sha256"], "canonical_sha256": source["canonical_sha256"]}
         monitoring["daily_runs"] = append_run(root / "state", record)
         payload = {
             "project": {"title": "Grid Forecast Lab", "series": "JEA", "region": "Jacksonville, Florida", "author": "Joe B. Williams, PhD", "source_url": source["source_url"], "about_url": "https://www.eia.gov/electricity/930-content/about.html", "repo_url": "https://github.com/DrWilliams1/grid-forecast-lab", "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions"},
