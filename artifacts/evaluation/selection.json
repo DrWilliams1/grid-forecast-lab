@@ -1,0 +1,67 @@
+{
+  "selected_model": "hgb_small",
+  "selected_label": "Gradient boosting \u00b7 compact",
+  "selection_metric": "validation MAE",
+  "selection_period": [
+    "2025-01-01T01:00:00+00:00",
+    "2025-06-30T00:00:00+00:00"
+  ],
+  "validation_metrics": [
+    {
+      "model": "lag48",
+      "label": "Repeat 48 hours earlier",
+      "n": 4237,
+      "mae_mwh": 162.46447958461175,
+      "rmse_mwh": 243.17386366117108,
+      "wape_pct": 10.478487166341313
+    },
+    {
+      "model": "weekly",
+      "label": "Repeat previous week",
+      "n": 4237,
+      "mae_mwh": 225.00259617654,
+      "rmse_mwh": 344.98638023692087,
+      "wape_pct": 14.512014087371417
+    },
+    {
+      "model": "weekly_blend",
+      "label": "Two-week seasonal average",
+      "n": 4237,
+      "mae_mwh": 208.82759027613878,
+      "rmse_mwh": 304.68057837402273,
+      "wape_pct": 13.4687731760276
+    },
+    {
+      "model": "ridge",
+      "label": "Ridge regression",
+      "n": 4237,
+      "mae_mwh": 197.60342468071588,
+      "rmse_mwh": 490.3733650836014,
+      "wape_pct": 12.74484708802831
+    },
+    {
+      "model": "hgb_small",
+      "label": "Gradient boosting \u00b7 compact",
+      "n": 4237,
+      "mae_mwh": 143.73763966546394,
+      "rmse_mwh": 221.32090782905686,
+      "wape_pct": 9.270660370843396
+    },
+    {
+      "model": "hgb_wide",
+      "label": "Gradient boosting \u00b7 flexible",
+      "n": 4237,
+      "mae_mwh": 144.78280221109287,
+      "rmse_mwh": 224.35322901903655,
+      "wape_pct": 9.338070320077312
+    }
+  ],
+  "candidate_ids": [
+    "lag48",
+    "weekly",
+    "weekly_blend",
+    "ridge",
+    "hgb_small",
+    "hgb_wide"
+  ]
+}

@@ -1,0 +1,101 @@
+[
+  {
+    "BA": "JEA",
+    "UTC time": "2022-11-05T05:00:00+00:00",
+    "Demand": 1138.0,
+    "Demand forecast": 1183.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1138.0,
+    "D range error": null,
+    "UTC offset mismatch": 1,
+    "Data issue": 0
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2023-04-15T00:00:00+00:00",
+    "Demand": 1779.0,
+    "Demand forecast": 1774.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1779.0,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 0
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2024-08-11T05:00:00+00:00",
+    "Demand": 1732.0,
+    "Demand forecast": 1687.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1732.0,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 1
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2024-11-04T04:00:00+00:00",
+    "Demand": 1342.0,
+    "Demand forecast": 1300.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1342.0,
+    "D range error": null,
+    "UTC offset mismatch": 1,
+    "Data issue": 0
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2024-11-04T05:00:00+00:00",
+    "Demand": null,
+    "Demand forecast": null,
+    "Imputed demand": 1342.0,
+    "Adjusted demand": 1342.0,
+    "D range error": null,
+    "UTC offset mismatch": 1,
+    "Data issue": 1
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2024-11-04T06:00:00+00:00",
+    "Demand": 1147.0,
+    "Demand forecast": 1186.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1147.0,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 0
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2026-12-17T05:00:00+00:00",
+    "Demand": 1667.0,
+    "Demand forecast": 1706.0,
+    "Imputed demand": null,
+    "Adjusted demand": 1667.0,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 1
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2026-12-18T04:00:00+00:00",
+    "Demand": null,
+    "Demand forecast": 1589.0,
+    "Imputed demand": null,
+    "Adjusted demand": null,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 0
+  },
+  {
+    "BA": "JEA",
+    "UTC time": "2026-12-18T05:00:00+00:00",
+    "Demand": null,
+    "Demand forecast": 1512.0,
+    "Imputed demand": null,
+    "Adjusted demand": null,
+    "D range error": null,
+    "UTC offset mismatch": 0,
+    "Data issue": 0
+  }
+]

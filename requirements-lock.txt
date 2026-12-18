@@ -1,0 +1,30 @@
+# Exact versions in the verified Python 3.12 environment, including runtime
+# dependencies and local wheel-building tools. Update deliberately and rerun
+# the leakage, ingestion, ledger, artifact, and API contract tests.
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+click==8.4.2
+et-xmlfile==2.0.0
+fastapi==0.141.1
+h11==0.16.0
+idna==3.18
+joblib==1.5.3
+numpy==2.3.5
+openpyxl==3.1.5
+packaging==26.4
+pandas==2.2.3
+pydantic==2.13.4
+pydantic-core==2.46.4
+python-dateutil==4.0.0
+pytz==2026.6
+scikit-learn==1.8.0
+scipy==1.17.0
+setuptools==84.2.1
+starlette==1.6.0
+threadpoolctl==3.6.0
+typing-extensions==4.16.0
+typing-inspection==0.4.3
+tzdata==2026.6
+uvicorn==0.52.1
+wheel==0.48.0

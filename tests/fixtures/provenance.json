@@ -1,0 +1,13 @@
+{
+  "source_url": "https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx",
+  "source_sha256": "b415c63ce0c83ce24d21a141a858758ccf8ec258c797ffdf1d3663c330a54d78",
+  "source_extracted_csv_sha256": "275ced0b9a01d00f56f48aac5c467e3f706536ffe64d8f3e9c818dfc77ba1096",
+  "note": "Selected actual EIA JEA observations. Canonical fixture only converts column names/types/quality flags. Quality JSON preserves selected source cells, including blank reported demand with imputed values and future operator-forecast-only rows. Tests may intentionally corrupt copies to exercise rejection; those copies are not model-training data.",
+  "fixture_rows": 2928,
+  "quality_rows": 9,
+  "files": {
+    "jea_real_hourly.csv": "de8e00c4eec45f63c7aa22e7a10b63afe3410b40ef4240f7f77bc82f7e5d46c8",
+    "jea_real_quality_rows.json": "0207284398ad22a6e3272c078f3fb5e309b200bde7623dadac9cd35ada39bf74"
+  },
+  "canonical_source_sha256": "86a22fb8a8878de5aa5fc12d882a055a9e78a11e754e3592a36ca1e5ca030407"
+}
