@@ -58,5 +58,12 @@
     "source_changed": false,
     "source_sha256": "b415c63ce0c83ce24d21a141a858758ccf8ec258c797ffdf1d3663c330a54d78",
     "canonical_sha256": "86a22fb8a8878de5aa5fc12d882a055a9e78a11e754e3592a36ca1e5ca030407"
+  },
+  {
+    "run_id": "github-50401044979-1",
+    "created_at_utc": "2026-12-18T22:25:36.434714+00:00",
+    "status": "error",
+    "reason": "Source stale for this forecast: need actuals through 2026-12-17T23:00:00+00:00; latest is 2026-12-17T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50401044979",
+    "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50401044979"
   }
 ]

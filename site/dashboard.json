@@ -10,9 +10,9 @@
     "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions"
   },
   "run": {
-    "id": "20261218T024104Z",
-    "created_at_utc": "2026-12-18T02:41:47.271090+00:00",
-    "status": "success",
+    "id": "github-50401044979-1",
+    "created_at_utc": "2026-12-18T22:25:36.434714+00:00",
+    "status": "error",
     "schedule_utc": "18:37 UTC daily",
     "last_success_utc": "2026-12-18T02:41:47.271090+00:00",
     "model_version": "551ff5abdef0ec79",
@@ -20,7 +20,7 @@
     "source_sha256": "b415c63ce0c83ce24d21a141a858758ccf8ec258c797ffdf1d3663c330a54d78",
     "source_last_modified": "Thu, 17 Dec 2026 17:19:52 GMT",
     "source_retrieved_at": "2026-12-18T02:41:06.716679Z",
-    "status_note": "Daily batch forecast from reported EIA demand; publication delay is explicit."
+    "status_note": "Source stale for this forecast: need actuals through 2026-12-17T23:00:00+00:00; latest is 2026-12-17T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50401044979"
   },
   "data": {
     "start_utc": "2022-01-01T00:00:00Z",
@@ -31,13 +31,13 @@
     "internal_missing": 25,
     "trailing_forecast_only": 24,
     "offset_flags": 601,
-    "source_age_hours": 21.69646429861111,
+    "source_age_hours": 41.426787420555556,
     "feature_delay_hours": 24,
     "source_note": "Reported demand is preserved. EIA-imputed targets and future forecast-only rows are not treated as observed demand."
   },
   "forecast": {
-    "status": "ready",
-    "reason": null,
+    "status": "stale",
+    "reason": "Latest production run failed. These are the previous successfully issued predictions, not a new forecast.",
     "origin_utc": "2026-12-18T03:00:00+00:00",
     "issued_at_utc": "2026-12-18T02:41:47.011995+00:00",
     "available_through_utc": "2026-12-17T03:00:00+00:00",
@@ -127047,6 +127047,13 @@
         "source_changed": false,
         "source_sha256": "b415c63ce0c83ce24d21a141a858758ccf8ec258c797ffdf1d3663c330a54d78",
         "canonical_sha256": "86a22fb8a8878de5aa5fc12d882a055a9e78a11e754e3592a36ca1e5ca030407"
+      },
+      {
+        "run_id": "github-50401044979-1",
+        "created_at_utc": "2026-12-18T22:25:36.434714+00:00",
+        "status": "error",
+        "reason": "Source stale for this forecast: need actuals through 2026-12-17T23:00:00+00:00; latest is 2026-12-17T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50401044979",
+        "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50401044979"
       }
     ]
   },
