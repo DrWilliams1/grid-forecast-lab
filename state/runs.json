@@ -248,5 +248,49 @@
       },
       "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
     }
+  },
+  {
+    "run_id": "github-50542993807-1",
+    "created_at_utc": "2026-12-19T21:40:48.154164+00:00",
+    "status": "error",
+    "reason": "Source stale for this forecast: need actuals through 2026-12-18T22:00:00+00:00; latest is 2026-12-18T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50542993807",
+    "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50542993807",
+    "failure_type": "source_not_ready",
+    "source_check_verified": true,
+    "latest_source_check": {
+      "acquired_in_attempt": true,
+      "acquisition_mode": "live",
+      "freshly_checked": true,
+      "source_url": "https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx",
+      "source_sha256": "30f012ce1463c0ffee364b2220213c5d25a9e7a399007dcc47a0669d5ca2ad82",
+      "canonical_sha256": "4931e364f9ccb23fc2d1cd4533ca7259cba8fa8fc899d8ba2c6b262191fe0df6",
+      "source_checked_at": "2026-12-19T21:39:35.166483Z",
+      "source_retrieved_at": "2026-12-19T21:39:35.166458Z",
+      "source_last_modified": "Sat, 19 Dec 2026 17:19:46 GMT",
+      "source_response_date": "Sat, 19 Dec 2026 21:39:32 GMT",
+      "source_etag": "\"025dd24dd8fdd1:0\"",
+      "rows": 43542,
+      "reported_observations": 43469,
+      "valid_observations": 43469,
+      "imputed_observations": 49,
+      "trailing_unreported_hours": 48,
+      "trailing_forecast_only": 0,
+      "source_changed": true,
+      "latest_reported_utc": "2026-12-18T05:00:00Z",
+      "latest_actual_utc": "2026-12-18T05:00:00Z",
+      "workbook_end_utc": "2026-12-20T05:00:00Z",
+      "forecast_origin_utc": "2026-12-19T22:00:00Z",
+      "required_cutoff_utc": "2026-12-18T22:00:00Z",
+      "shortfall_hours": 17.0,
+      "required_interval": {
+        "start_utc": "2026-12-18T06:00:00Z",
+        "end_utc": "2026-12-18T22:00:00Z",
+        "hours": 17,
+        "missing_reported_hours": 17,
+        "imputed_hours": 17,
+        "invalid_target_hours": 17
+      },
+      "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
+    }
   }
 ]
