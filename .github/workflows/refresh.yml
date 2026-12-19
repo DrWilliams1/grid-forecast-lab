@@ -260,7 +260,10 @@ jobs:
               if latest_source_check is not None:
                   payload["latest_source_check"] = latest_source_check
                   (site / "latest_source_check.json").write_text(json.dumps(latest_source_check, indent=2, allow_nan=False) + "\n")
-              payload["forecast"].update(status="stale", reason="Latest production run failed. These are the previous successfully issued predictions, not a new forecast.")
+              retained_reason = ("Waiting for reported JEA demand. The saved forecast retains its original dates; a new forecast has not been issued."
+                                 if failure_type == "source_not_ready" and latest_source_check is not None
+                                 else "Latest production run failed. These are the previous successfully issued predictions, not a new forecast.")
+              payload["forecast"].update(status="stale", reason=retained_reason)
               payload["monitoring"]["daily_runs"] = runs
               payload["data"]["source_age_hours"] = (now - datetime.fromisoformat(payload["data"]["latest_actual_utc"].replace("Z", "+00:00"))).total_seconds() / 3600
               (site / "dashboard.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
@@ -273,6 +276,16 @@ jobs:
               shutil.copy2("state/forecast_ledger.csv", site / "forecast_ledger.csv")
               page = (site / "index.html").read_text()
               embedded = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+              # Keep the saved forecast/downloads, while publishing tested UI
+              # improvements even when upstream observations remain delayed.
+              if outcomes["test"] == "success" and outcomes["verify"] == "success":
+                  try:
+                      reviewed = Path("web/dashboard.template.html").read_text()
+                  except OSError:
+                      reviewed = ""
+                  blocks = re.findall(r'<script id="grid-data" type="application/json">(.*?)</script>', reviewed, flags=re.S)
+                  if reviewed.count("__GRID_DATA__") == 1 and reviewed.count('<script id="grid-data" type="application/json">') == 1 and len(blocks) == 1 and blocks[0].strip() == "__GRID_DATA__" and "<body>" in reviewed:
+                      page = reviewed.replace("__GRID_DATA__", embedded)
               pattern = r'(<script id="grid-data" type="application/json">).*?(</script>)'
               page, count = re.subn(pattern, lambda match: match.group(1) + embedded + match.group(2), page, flags=re.S)
               if count != 1:

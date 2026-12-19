@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FailurePublicationTests(unittest.TestCase):
-    def finalize(self, *, verified=True, matching_receipt=True, acquired=True):
+    def finalize(self, *, verified=True, matching_receipt=True, acquired=True, tests_passed=True, valid_template=True, closed_template=True):
         workflow = (ROOT / ".github/workflows/refresh.yml").read_text()
         block = workflow.split("      - name: Finalize a fresh dashboard or visibly retain the last good result", 1)[1].split("\n      - name:", 1)[0]
         code = textwrap.dedent(re.search(r"python - <<'PY'\n(.*?)\n          PY", block, re.S).group(1))
@@ -44,7 +44,12 @@ class FailurePublicationTests(unittest.TestCase):
                 for name in ("data", "state", "site", "artifacts"):
                     (place / name).mkdir(parents=True, exist_ok=True)
             (backup / "site/dashboard.json").write_text(json.dumps(old))
-            (backup / "site/index.html").write_text('<html><body><script id="grid-data" type="application/json">' + json.dumps(old) + '</script></body></html>')
+            (backup / "site/index.html").write_text('<html><body><div>LAST_GOOD_SHELL</div><script id="grid-data" type="application/json">' + json.dumps(old) + '</script></body></html>')
+            (root / "web").mkdir()
+            (root / "web/dashboard.template.html").write_text('<html><body><div>REVIEWED_SHELL</div><script id="grid-data" type="application/json">__GRID_DATA__</script>' + ("" if valid_template else "__GRID_DATA__") + '</body></html>')
+            if not closed_template:
+                template = root / "web/dashboard.template.html"
+                template.write_text(template.read_text().replace("</script>", ""))
             (backup / "site/forecast.csv").write_bytes(b"immutable-old-forecast\n")
             (backup / "site/latest_source_check.json").write_text('{"old":true}')
             (backup / "production_model.json").write_text('{"version":"old"}')
@@ -64,7 +69,7 @@ class FailurePublicationTests(unittest.TestCase):
             frozen = root / "artifacts/frozen-evaluation.json"
             frozen.write_bytes(b"unchanged-frozen-benchmark")
             env = {**os.environ, "RUNNER_TEMP": str(runner), "GITHUB_RUN_ID": "fixture-run", "GITHUB_RUN_ATTEMPT": "1",
-                   "GITHUB_REPOSITORY": "example/grid", "GRID_TEST_OUTCOME": "success", "GRID_REFRESH_OUTCOME": "failure",
+                   "GITHUB_REPOSITORY": "example/grid", "GRID_TEST_OUTCOME": "success" if tests_passed else "failure", "GRID_REFRESH_OUTCOME": "failure",
                    "GRID_VERIFY_OUTCOME": "success" if verified else "failure", "GITHUB_OUTPUT": str(root / "outputs")}
             completed = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, text=True, capture_output=True, timeout=15)
             self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -92,7 +97,17 @@ class FailurePublicationTests(unittest.TestCase):
         self.assertEqual(payload["latest_source_check"]["source_sha256"], "new-source")
         self.assertIn("Waiting for reported JEA data", page)
         self.assertIn("19 hours short", page)
+        self.assertIn("REVIEWED_SHELL", page)
+        self.assertNotIn("LAST_GOOD_SHELL", page)
+        self.assertIn("Waiting for reported JEA demand", payload["forecast"]["reason"])
         self.assertTrue(check_file)
+
+    def test_unverified_or_invalid_template_keeps_the_saved_page_shell(self):
+        for args in ({"tests_passed": False}, {"verified": False}, {"valid_template": False}, {"closed_template": False}):
+            with self.subTest(args=args):
+                _, _, page, _ = self.finalize(**args)
+                self.assertIn("LAST_GOOD_SHELL", page)
+                self.assertNotIn("REVIEWED_SHELL", page)
 
     def test_rollback_mismatch_and_failed_acquisition_do_not_publish_verified_checks(self):
         for args in ({"verified": False}, {"matching_receipt": False}, {"acquired": False}):
