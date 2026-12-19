@@ -1,9 +1,9 @@
 {
   "status": "error",
-  "run_id": "github-50416560817-1",
-  "reason": "Source stale for this forecast: need actuals through 2026-12-18T01:00:00+00:00; latest is 2026-12-17T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50416560817",
+  "run_id": "github-50465138512-1",
+  "reason": "Source stale for this forecast: need actuals through 2026-12-18T09:00:00+00:00; latest is 2026-12-17T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50465138512",
   "last_success_utc": "2026-12-18T02:41:47.271090+00:00",
-  "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50416560817",
+  "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/50465138512",
   "failure_type": "source_not_ready",
   "source_check_verified": true,
   "latest_source_check": {
@@ -13,10 +13,10 @@
     "source_url": "https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx",
     "source_sha256": "6448151aaa10420ebf6d95fccd69fe48b81642e4c3830d1598c72a6acc622012",
     "canonical_sha256": "2f4510283a0977ae70233f3f00056e009fded28da936cd5d82d0a7287e3fa2a1",
-    "source_checked_at": "2026-12-19T00:15:19.729244Z",
-    "source_retrieved_at": "2026-12-19T00:15:19.729211Z",
+    "source_checked_at": "2026-12-19T08:26:30.481860Z",
+    "source_retrieved_at": "2026-12-19T08:26:30.481832Z",
     "source_last_modified": "Fri, 18 Dec 2026 17:19:49 GMT",
-    "source_response_date": "Sat, 19 Dec 2026 00:15:17 GMT",
+    "source_response_date": "Sat, 19 Dec 2026 08:26:29 GMT",
     "source_etag": "\"80283dfc138fdd1:0\"",
     "rows": 43518,
     "reported_observations": 43445,
@@ -28,16 +28,16 @@
     "latest_reported_utc": "2026-12-17T05:00:00Z",
     "latest_actual_utc": "2026-12-17T05:00:00Z",
     "workbook_end_utc": "2026-12-19T05:00:00Z",
-    "forecast_origin_utc": "2026-12-19T01:00:00Z",
-    "required_cutoff_utc": "2026-12-18T01:00:00Z",
-    "shortfall_hours": 20.0,
+    "forecast_origin_utc": "2026-12-19T09:00:00Z",
+    "required_cutoff_utc": "2026-12-18T09:00:00Z",
+    "shortfall_hours": 28.0,
     "required_interval": {
       "start_utc": "2026-12-17T06:00:00Z",
-      "end_utc": "2026-12-18T01:00:00Z",
-      "hours": 20,
-      "missing_reported_hours": 20,
-      "imputed_hours": 20,
-      "invalid_target_hours": 20
+      "end_utc": "2026-12-18T09:00:00Z",
+      "hours": 28,
+      "missing_reported_hours": 28,
+      "imputed_hours": 24,
+      "invalid_target_hours": 28
     },
     "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
   }
