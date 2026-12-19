@@ -107,8 +107,11 @@
     function freshness(){
       const runAge=age(R.last_success_utc||R.created_at_utc),sourceAge=age(Q.latest_actual_utc),end=forecastPoints.length?ms(forecastPoints.at(-1).t):null;
       const ready=F.status==='ready'&&forecastPoints.length===24&&forecastPoints.every(p=>finite(p.prediction));
+      const check=R.latest_source_check||D.latest_source_check;
+      const sourceWait=R.status==='error'&&F.status==='stale'&&R.failure_type==='source_not_ready'&&R.source_check_verified===true&&check?.acquisition_mode==='live'&&check?.freshly_checked===true&&[check.source_checked_at,check.latest_actual_utc,check.required_cutoff_utc].every(v=>ms(v)!==null)&&ms(check.latest_actual_utc)<ms(check.required_cutoff_utc);
       let label='Daily forecast ready',level='',title='',message='';
-      if(!ready){label='Forecast unavailable';level='bad';title='A current forecast is not available.';message=F.reason||R.status_note||'The pipeline has not supplied a complete, valid 24-hour forecast. Any retained chart below is a dated snapshot.'}
+      if(sourceWait){label='Waiting for reported data';level='warn';title='Waiting for reported JEA demand.';message='Reported demand ends '+datefmt(check.latest_actual_utc)+'. This attempt needs '+nf((ms(check.required_cutoff_utc)-ms(check.latest_actual_utc))/3600000)+' more hours of reported data. Automatic recovery checks are scheduled. The chart below shows the saved forecast with its original dates; a new forecast has not been issued.'}
+      else if(!ready){label='Forecast unavailable';level='bad';title='A current forecast is not available.';message=F.reason||R.status_note||'The pipeline has not supplied a complete, valid 24-hour forecast. Any retained chart below is a dated snapshot.'}
       else if(end!==null&&Date.now()>=end){label='Forecast window ended';level='warn';title='This forecast window has ended.';message='The saved forecast is shown for reference. Check the next successful pipeline run before treating it as a forward forecast.'}
       else if(R.status&&R.status!=='success'){label='Refresh needs attention';level='warn';title='The latest refresh needs attention.';message=R.status_note||'The last available forecast remains visible with its original timestamps. Review the workflow for the current run status.'}
       else if(runAge===null||sourceAge===null){label='Freshness unverified';level='warn';title='The snapshot is missing a freshness timestamp.';message='The page cannot verify whether its forecast and source data are current. Check the run manifest.'}
@@ -117,7 +120,7 @@
       $('header-status').className='status '+level;set('header-status-text',label);set('header-updated',ms(R.created_at_utc)!==null?'Updated '+datefmt(R.created_at_utc,{month:undefined,day:undefined}):'Run time not recorded');$('mobile-status-wrap').className='status '+level;set('mobile-status',label);set('mobile-updated',ms(R.created_at_utc)!==null?'Updated '+datefmt(R.created_at_utc,{month:undefined,day:undefined}):'Run time not recorded');
       $('freshness-notice').hidden=!title;$('freshness-notice').className='notice '+(level==='bad'?'bad':'');set('freshness-title',title);set('freshness-message',message);
       set('ops-ages',ageLabel(sourceAge)+' source lag / '+ageLabel(runAge)+' since success');
-      set('peak-label',level==='bad'||(end!==null&&Date.now()>=end)?'Saved forecast peak · hourly demand':'Forecast peak · hourly demand');
+      set('peak-label',!ready||(end!==null&&Date.now()>=end)?'Saved forecast peak · hourly demand':'Forecast peak · hourly demand');
       return {ready,level};
     }
 
