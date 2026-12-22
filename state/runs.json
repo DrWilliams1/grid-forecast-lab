@@ -644,5 +644,16 @@
       },
       "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
     }
+  },
+  {
+    "run_id": "20261222T233058Z",
+    "created_at_utc": "2026-12-22T23:32:16.972286+00:00",
+    "status": "success",
+    "latest_actual_utc": "2026-12-22T05:00:00Z",
+    "forecast_origin_utc": "2026-12-23T00:00:00+00:00",
+    "model": "hgb_small",
+    "source_changed": true,
+    "source_sha256": "81ad298e07ce2ac3195405ca6958756ad25b34f2dd04c1c8712a100e91c3e2ad",
+    "canonical_sha256": "854fd44990b02b44784a306bc84676b9e9b50296450a672e444ee0e3b79dbe08"
   }
 ]
