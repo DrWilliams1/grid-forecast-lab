@@ -1,12 +1,12 @@
 # Grid Forecast Lab — model card
 
-Independent research project by Joe B. Williams, PhD. Source: U.S. Energy Information Administration, JEA workbook, retrieved 2026-12-22T23:31:00.612758Z.
+Independent research project by Joe B. Williams, PhD. Source: U.S. Energy Information Administration, JEA workbook, retrieved 2026-12-24T23:13:51.021081Z.
 
 ## Task and status
 
 Forecast 24 future hourly demand intervals for JEA in Jacksonville, Florida. Target is reported demand in **MWh per hour-long interval**, with **UTC hour-ending timestamps**. Public delivery uses daily batch training/inference and a static dashboard. The repository includes a runnable FastAPI service; no always-on Python API is claimed for GitHub Pages.
 
-Current selected model: **Gradient boosting · compact**, version `7fda5d4c0b37b798`. Selection used validation MAE only. Original benchmark and selection are frozen after the first experiment; scheduled refreshes do not retune on the holdout.
+Current selected model: **Gradient boosting · compact**, version `5025a42c7a2bcf8e`. Selection used validation MAE only. Original benchmark and selection are frozen after the first experiment; scheduled refreshes do not retune on the holdout.
 
 ## Data and availability
 
@@ -14,7 +14,7 @@ Source: https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx
 
 Source definitions: https://www.eia.gov/electricity/930-content/about.html
 
-Latest reported actual: 2026-12-22T05:00:00Z. Records: 43,614; reported observations: 43,565. Internal missing targets: 25; trailing forecast-only rows: 24; offset flags: 601.
+Latest reported actual: 2026-12-24T05:00:00Z. Records: 43,662; reported observations: 43,613. Internal missing targets: 25; trailing forecast-only rows: 24; offset flags: 601.
 
 All features use target lags 48/72/168/336 or rolling statistics ending at target−48h. At issuance O, all 24 predictions use data no later than O−24h. Input-only forward fill is capped at 6h and missingness indicators are retained. Targets are never filled. Published operator forecasts and future weather are excluded. Calendar features describe the operating interval start in America/New_York.
 
@@ -35,7 +35,7 @@ Training: 2022–2024 (24-hour label purge); validation: January–June 2025; ca
 
 ## Current production fit
 
-Training labels end 2026-10-22T00:00:00+00:00; calibration labels span 2026-10-23T01:00:00+00:00 through 2026-12-22T00:00:00+00:00. The latest60days are reserved for calibration, separated from training by24h. The chosen model configuration is retrained daily; this production fit differs from the frozen historical benchmark fit.
+Training labels end 2026-10-24T00:00:00+00:00; calibration labels span 2026-10-25T01:00:00+00:00 through 2026-12-24T00:00:00+00:00. The latest60days are reserved for calibration, separated from training by24h. The chosen model configuration is retrained daily; this production fit differs from the frozen historical benchmark fit.
 
 Prediction bands use a finite-sample adjusted 90th percentile of absolute residuals from a separate calibration block. They are empirical bands, not a guaranteed coverage claim for a dependent changing time series. The frozen selected-model band covered **86.28%** of test observations against a 90% target, with a mean width of **521.31 MWh**. Coverage fell below its target and needs continued monitoring.
 
