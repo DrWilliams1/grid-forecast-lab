@@ -36,11 +36,11 @@
   "extraction_start": "2022-01-01",
   "source_last_modified": "Wed, 23 Dec 2026 17:19:39 GMT",
   "source_etag": "\"80758ca193dd1:0\"",
-  "source_response_date": "Thu, 24 Dec 2026 02:55:03 GMT",
-  "source_retrieved_at": "2026-12-24T02:55:03.606434Z",
-  "source_checked_at": "2026-12-24T02:55:03.606461Z",
+  "source_response_date": "Thu, 24 Dec 2026 09:13:34 GMT",
+  "source_retrieved_at": "2026-12-24T09:13:35.987516Z",
+  "source_checked_at": "2026-12-24T09:13:35.987542Z",
   "canonical_sha256": "0fdecf93af44a36c579b1a5501b1724cbdcbfce6aed8730f198756caa3a12860",
   "canonical_bytes": 2959944,
   "manifest_version": 1,
-  "snapshot_written_at": "2026-12-24T02:56:02.977369Z"
+  "snapshot_written_at": "2026-12-24T09:14:46.672658Z"
 }
