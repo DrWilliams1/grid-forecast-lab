@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "run_id": "20261224T231350Z",
-  "last_success_utc": "2026-12-24T23:15:06.968652+00:00",
-  "latest_actual_utc": "2026-12-24T05:00:00Z",
-  "forecast_origin_utc": "2026-12-25T00:00:00+00:00"
+  "run_id": "20261225T231135Z",
+  "last_success_utc": "2026-12-25T23:12:51.425571+00:00",
+  "latest_actual_utc": "2026-12-25T05:00:00Z",
+  "forecast_origin_utc": "2026-12-26T00:00:00+00:00"
 }
