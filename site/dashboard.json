@@ -10,235 +10,235 @@
     "workflow_url": "https://github.com/DrWilliams1/grid-forecast-lab/actions"
   },
   "run": {
-    "id": "20261225T231135Z",
-    "created_at_utc": "2026-12-25T23:12:51.425571+00:00",
+    "id": "20261226T222308Z",
+    "created_at_utc": "2026-12-26T22:24:05.485824+00:00",
     "status": "success",
     "schedule_utc": "18:37 UTC daily; recovery checks 22:37 / 02:37 UTC",
-    "last_success_utc": "2026-12-25T23:12:51.425571+00:00",
-    "model_version": "b5c61f278fdbab84",
-    "data_sha256": "fc246919e72c183e0c78fbffc6dc9943857cb7f49b50a73b16743a6e9ba8fb2b",
-    "source_sha256": "7c54523e9802da350cba7a77ade13d6b2b52ae48942c32c3a7dd1007420db626",
-    "source_last_modified": "Fri, 25 Dec 2026 17:19:41 GMT",
-    "source_retrieved_at": "2026-12-25T23:11:36.345458Z",
+    "last_success_utc": "2026-12-26T22:24:05.485824+00:00",
+    "model_version": "27edc7f1e6c69986",
+    "data_sha256": "b5cff5636c08cc9f853fa29940c0a450720a80387f5337d70d2cee721698ba50",
+    "source_sha256": "c71ca9436c6fd1a40111914453b4ab21cd674e8eb3f9c5e757d5e9fdd87cad72",
+    "source_last_modified": "Sat, 26 Dec 2026 17:19:41 GMT",
+    "source_retrieved_at": "2026-12-26T22:23:10.828702Z",
     "status_note": "Daily batch forecast from reported EIA demand; publication delay is explicit."
   },
   "data": {
     "start_utc": "2022-01-01T00:00:00Z",
-    "end_utc": "2026-12-26T05:00:00Z",
-    "latest_actual_utc": "2026-12-25T05:00:00Z",
-    "rows": 43686,
-    "reported_observations": 43637,
+    "end_utc": "2026-12-27T05:00:00Z",
+    "latest_actual_utc": "2026-12-26T05:00:00Z",
+    "rows": 43710,
+    "reported_observations": 43661,
     "internal_missing": 25,
     "trailing_forecast_only": 24,
     "offset_flags": 601,
-    "source_age_hours": 18.21428521111111,
+    "source_age_hours": 17.4015241325,
     "feature_delay_hours": 24,
     "source_note": "Reported demand is preserved. EIA-imputed targets and future forecast-only rows are not treated as observed demand."
   },
   "forecast": {
     "status": "ready",
     "reason": null,
-    "origin_utc": "2026-12-26T00:00:00+00:00",
-    "issued_at_utc": "2026-12-25T23:12:51.007372+00:00",
-    "available_through_utc": "2026-12-25T00:00:00+00:00",
+    "origin_utc": "2026-12-26T23:00:00+00:00",
+    "issued_at_utc": "2026-12-26T22:24:05.124220+00:00",
+    "available_through_utc": "2026-12-25T23:00:00+00:00",
     "model": "hgb_small",
     "model_label": "Gradient boosting \u00b7 compact",
-    "model_version": "b5c61f278fdbab84",
+    "model_version": "27edc7f1e6c69986",
     "band_label": "90% empirical prediction band",
-    "peak_mwh": 1625.5481729876644,
-    "peak_time_utc": "2026-12-26T01:00:00+00:00",
-    "total_mwh": 34055.42902068685,
+    "peak_mwh": 1610.7177142271323,
+    "peak_time_utc": "2026-12-27T16:00:00+00:00",
+    "total_mwh": 34695.98951320149,
     "points": [
-      {
-        "t": "2026-12-26T01:00:00+00:00",
-        "prediction": 1625.5481729876644,
-        "lower": 1430.549777360073,
-        "upper": 1820.5465686152559,
-        "weekly_baseline": 1505.0,
-        "horizon": 1
-      },
-      {
-        "t": "2026-12-26T02:00:00+00:00",
-        "prediction": 1599.1944820128756,
-        "lower": 1404.1960863852842,
-        "upper": 1794.192877640467,
-        "weekly_baseline": 1441.0,
-        "horizon": 2
-      },
-      {
-        "t": "2026-12-26T03:00:00+00:00",
-        "prediction": 1564.636169485865,
-        "lower": 1369.6377738582735,
-        "upper": 1759.6345651134563,
-        "weekly_baseline": 1427.0,
-        "horizon": 3
-      },
-      {
-        "t": "2026-12-26T04:00:00+00:00",
-        "prediction": 1375.1373004654297,
-        "lower": 1180.1389048378383,
-        "upper": 1570.1356960930211,
-        "weekly_baseline": 1407.0,
-        "horizon": 4
-      },
-      {
-        "t": "2026-12-26T05:00:00+00:00",
-        "prediction": 1369.155714771997,
-        "lower": 1174.1573191444056,
-        "upper": 1564.1541103995885,
-        "weekly_baseline": 1344.0,
-        "horizon": 5
-      },
-      {
-        "t": "2026-12-26T06:00:00+00:00",
-        "prediction": 1324.620051355007,
-        "lower": 1129.6216557274156,
-        "upper": 1519.6184469825985,
-        "weekly_baseline": 1258.0,
-        "horizon": 6
-      },
-      {
-        "t": "2026-12-26T07:00:00+00:00",
-        "prediction": 1288.7950413401581,
-        "lower": 1093.7966457125667,
-        "upper": 1483.7934369677496,
-        "weekly_baseline": 1223.0,
-        "horizon": 7
-      },
-      {
-        "t": "2026-12-26T08:00:00+00:00",
-        "prediction": 1258.0077308993311,
-        "lower": 1063.0093352717397,
-        "upper": 1453.0061265269226,
-        "weekly_baseline": 1213.0,
-        "horizon": 8
-      },
-      {
-        "t": "2026-12-26T09:00:00+00:00",
-        "prediction": 1239.4842969853214,
-        "lower": 1044.48590135773,
-        "upper": 1434.4826926129128,
-        "weekly_baseline": 1209.0,
-        "horizon": 9
-      },
-      {
-        "t": "2026-12-26T10:00:00+00:00",
-        "prediction": 1246.0314761863021,
-        "lower": 1051.0330805587107,
-        "upper": 1441.0298718138936,
-        "weekly_baseline": 1227.0,
-        "horizon": 10
-      },
-      {
-        "t": "2026-12-26T11:00:00+00:00",
-        "prediction": 1272.1140286472228,
-        "lower": 1077.1156330196313,
-        "upper": 1467.1124242748142,
-        "weekly_baseline": 1293.0,
-        "horizon": 11
-      },
-      {
-        "t": "2026-12-26T12:00:00+00:00",
-        "prediction": 1347.256602311713,
-        "lower": 1152.2582066841217,
-        "upper": 1542.2549979393045,
-        "weekly_baseline": 1369.0,
-        "horizon": 12
-      },
-      {
-        "t": "2026-12-26T13:00:00+00:00",
-        "prediction": 1411.660969525222,
-        "lower": 1216.6625738976306,
-        "upper": 1606.6593651528135,
-        "weekly_baseline": 1450.0,
-        "horizon": 13
-      },
-      {
-        "t": "2026-12-26T14:00:00+00:00",
-        "prediction": 1483.2561830959596,
-        "lower": 1288.2577874683682,
-        "upper": 1678.254578723551,
-        "weekly_baseline": 1508.0,
-        "horizon": 14
-      },
-      {
-        "t": "2026-12-26T15:00:00+00:00",
-        "prediction": 1510.6190667818385,
-        "lower": 1315.620671154247,
-        "upper": 1705.61746240943,
-        "weekly_baseline": 1506.0,
-        "horizon": 15
-      },
-      {
-        "t": "2026-12-26T16:00:00+00:00",
-        "prediction": 1481.048239406478,
-        "lower": 1286.0498437788865,
-        "upper": 1676.0466350340694,
-        "weekly_baseline": 1436.0,
-        "horizon": 16
-      },
-      {
-        "t": "2026-12-26T17:00:00+00:00",
-        "prediction": 1474.4439108193728,
-        "lower": 1279.4455151917814,
-        "upper": 1669.4423064469643,
-        "weekly_baseline": 1365.0,
-        "horizon": 17
-      },
-      {
-        "t": "2026-12-26T18:00:00+00:00",
-        "prediction": 1468.2353172022817,
-        "lower": 1273.2369215746903,
-        "upper": 1663.2337128298732,
-        "weekly_baseline": 1336.0,
-        "horizon": 18
-      },
-      {
-        "t": "2026-12-26T19:00:00+00:00",
-        "prediction": 1449.0441019430248,
-        "lower": 1254.0457063154333,
-        "upper": 1644.0424975706162,
-        "weekly_baseline": 1309.0,
-        "horizon": 19
-      },
-      {
-        "t": "2026-12-26T20:00:00+00:00",
-        "prediction": 1431.3071569634992,
-        "lower": 1236.3087613359078,
-        "upper": 1626.3055525910906,
-        "weekly_baseline": 1279.0,
-        "horizon": 20
-      },
-      {
-        "t": "2026-12-26T21:00:00+00:00",
-        "prediction": 1429.1445763496188,
-        "lower": 1234.1461807220273,
-        "upper": 1624.1429719772102,
-        "weekly_baseline": 1282.0,
-        "horizon": 21
-      },
-      {
-        "t": "2026-12-26T22:00:00+00:00",
-        "prediction": 1442.674091000089,
-        "lower": 1247.6756953724976,
-        "upper": 1637.6724866276804,
-        "weekly_baseline": 1340.0,
-        "horizon": 22
-      },
-      {
-        "t": "2026-12-26T23:00:00+00:00",
-        "prediction": 1475.570684126235,
-        "lower": 1280.5722884986435,
-        "upper": 1670.5690797538264,
-        "weekly_baseline": 1448.0,
-        "horizon": 23
-      },
       {
         "t": "2026-12-27T00:00:00+00:00",
         "prediction": 1488.4436560243423,
-        "lower": 1293.4452603967509,
-        "upper": 1683.4420516519338,
+        "lower": 1288.5135696904294,
+        "upper": 1688.3737423582552,
         "weekly_baseline": 1511.0,
+        "horizon": 1
+      },
+      {
+        "t": "2026-12-27T01:00:00+00:00",
+        "prediction": 1487.145317027816,
+        "lower": 1287.215230693903,
+        "upper": 1687.0754033617288,
+        "weekly_baseline": 1531.0,
+        "horizon": 2
+      },
+      {
+        "t": "2026-12-27T02:00:00+00:00",
+        "prediction": 1419.3888849026123,
+        "lower": 1219.4587985686994,
+        "upper": 1619.3189712365252,
+        "weekly_baseline": 1541.0,
+        "horizon": 3
+      },
+      {
+        "t": "2026-12-27T03:00:00+00:00",
+        "prediction": 1395.0373498845897,
+        "lower": 1195.1072635506769,
+        "upper": 1594.9674362185026,
+        "weekly_baseline": 1532.0,
+        "horizon": 4
+      },
+      {
+        "t": "2026-12-27T04:00:00+00:00",
+        "prediction": 1369.6054201058446,
+        "lower": 1169.6753337719317,
+        "upper": 1569.5355064397575,
+        "weekly_baseline": 1502.0,
+        "horizon": 5
+      },
+      {
+        "t": "2026-12-27T05:00:00+00:00",
+        "prediction": 1331.4764540017895,
+        "lower": 1131.5463676678767,
+        "upper": 1531.4065403357024,
+        "weekly_baseline": 1468.0,
+        "horizon": 6
+      },
+      {
+        "t": "2026-12-27T06:00:00+00:00",
+        "prediction": 1279.110061160153,
+        "lower": 1079.1799748262401,
+        "upper": 1479.0401474940659,
+        "weekly_baseline": 1436.0,
+        "horizon": 7
+      },
+      {
+        "t": "2026-12-27T07:00:00+00:00",
+        "prediction": 1264.4115198772135,
+        "lower": 1064.4814335433007,
+        "upper": 1464.3416062111264,
+        "weekly_baseline": 1411.0,
+        "horizon": 8
+      },
+      {
+        "t": "2026-12-27T08:00:00+00:00",
+        "prediction": 1273.7294728276881,
+        "lower": 1073.7993864937753,
+        "upper": 1473.659559161601,
+        "weekly_baseline": 1410.0,
+        "horizon": 9
+      },
+      {
+        "t": "2026-12-27T09:00:00+00:00",
+        "prediction": 1269.0618893136868,
+        "lower": 1069.131802979774,
+        "upper": 1468.9919756475997,
+        "weekly_baseline": 1438.0,
+        "horizon": 10
+      },
+      {
+        "t": "2026-12-27T10:00:00+00:00",
+        "prediction": 1292.2195346505293,
+        "lower": 1092.2894483166165,
+        "upper": 1492.1496209844422,
+        "weekly_baseline": 1473.0,
+        "horizon": 11
+      },
+      {
+        "t": "2026-12-27T11:00:00+00:00",
+        "prediction": 1356.0540926407784,
+        "lower": 1156.1240063068656,
+        "upper": 1555.9841789746913,
+        "weekly_baseline": 1488.0,
+        "horizon": 12
+      },
+      {
+        "t": "2026-12-27T12:00:00+00:00",
+        "prediction": 1453.9226373036995,
+        "lower": 1253.9925509697866,
+        "upper": 1653.8527236376124,
+        "weekly_baseline": 1562.0,
+        "horizon": 13
+      },
+      {
+        "t": "2026-12-27T13:00:00+00:00",
+        "prediction": 1517.3596321585562,
+        "lower": 1317.4295458246434,
+        "upper": 1717.289718492469,
+        "weekly_baseline": 1653.0,
+        "horizon": 14
+      },
+      {
+        "t": "2026-12-27T14:00:00+00:00",
+        "prediction": 1587.534700841674,
+        "lower": 1387.6046145077612,
+        "upper": 1787.464787175587,
+        "weekly_baseline": 1731.0,
+        "horizon": 15
+      },
+      {
+        "t": "2026-12-27T15:00:00+00:00",
+        "prediction": 1593.3208942506506,
+        "lower": 1393.3908079167377,
+        "upper": 1793.2509805845634,
+        "weekly_baseline": 1695.0,
+        "horizon": 16
+      },
+      {
+        "t": "2026-12-27T16:00:00+00:00",
+        "prediction": 1610.7177142271323,
+        "lower": 1410.7876278932195,
+        "upper": 1810.6478005610452,
+        "weekly_baseline": 1594.0,
+        "horizon": 17
+      },
+      {
+        "t": "2026-12-27T17:00:00+00:00",
+        "prediction": 1581.3003735810557,
+        "lower": 1381.3702872471429,
+        "upper": 1781.2304599149686,
+        "weekly_baseline": 1517.0,
+        "horizon": 18
+      },
+      {
+        "t": "2026-12-27T18:00:00+00:00",
+        "prediction": 1554.8402597527572,
+        "lower": 1354.9101734188444,
+        "upper": 1754.77034608667,
+        "weekly_baseline": 1482.0,
+        "horizon": 19
+      },
+      {
+        "t": "2026-12-27T19:00:00+00:00",
+        "prediction": 1543.0085775436949,
+        "lower": 1343.078491209782,
+        "upper": 1742.9386638776077,
+        "weekly_baseline": 1435.0,
+        "horizon": 20
+      },
+      {
+        "t": "2026-12-27T20:00:00+00:00",
+        "prediction": 1502.120954383243,
+        "lower": 1302.1908680493302,
+        "upper": 1702.051040717156,
+        "weekly_baseline": 1356.0,
+        "horizon": 21
+      },
+      {
+        "t": "2026-12-27T21:00:00+00:00",
+        "prediction": 1480.8615932241005,
+        "lower": 1280.9315068901876,
+        "upper": 1680.7916795580134,
+        "weekly_baseline": 1354.0,
+        "horizon": 22
+      },
+      {
+        "t": "2026-12-27T22:00:00+00:00",
+        "prediction": 1500.3492718800019,
+        "lower": 1300.419185546089,
+        "upper": 1700.2793582139147,
+        "weekly_baseline": 1390.0,
+        "horizon": 23
+      },
+      {
+        "t": "2026-12-27T23:00:00+00:00",
+        "prediction": 1544.9692516378884,
+        "lower": 1345.0391653039756,
+        "upper": 1744.8993379718013,
+        "weekly_baseline": 1505.0,
         "horizon": 24
       }
     ]
@@ -126982,15 +126982,15 @@
     ]
   },
   "monitoring": {
-    "issued_forecasts": 5,
-    "scored_hours": 77,
-    "mae_mwh": 154.3078643118295,
-    "wape_pct": 10.768071588344304,
+    "issued_forecasts": 6,
+    "scored_hours": 101,
+    "mae_mwh": 166.5455142435617,
+    "wape_pct": 11.349042572056819,
     "note": "Issued predictions are stored before their target intervals begin. Actuals are attached when later source refreshes provide them; historical benchmark scores are separate.",
-    "n": 77,
-    "rmse_mwh": 176.93699339434121,
-    "coverage_pct": 76.62337662337663,
-    "band_width_mwh": 371.78184943721436,
+    "n": 101,
+    "rmse_mwh": 196.37273261849379,
+    "coverage_pct": 70.29702970297029,
+    "band_width_mwh": 373.1607742016311,
     "daily_runs": [
       {
         "run_id": "20261218T020355Z",
@@ -127802,6 +127802,17 @@
         "source_changed": true,
         "source_sha256": "7c54523e9802da350cba7a77ade13d6b2b52ae48942c32c3a7dd1007420db626",
         "canonical_sha256": "fc246919e72c183e0c78fbffc6dc9943857cb7f49b50a73b16743a6e9ba8fb2b"
+      },
+      {
+        "run_id": "20261226T222308Z",
+        "created_at_utc": "2026-12-26T22:24:05.485824+00:00",
+        "status": "success",
+        "latest_actual_utc": "2026-12-26T05:00:00Z",
+        "forecast_origin_utc": "2026-12-26T23:00:00+00:00",
+        "model": "hgb_small",
+        "source_changed": true,
+        "source_sha256": "c71ca9436c6fd1a40111914453b4ab21cd674e8eb3f9c5e757d5e9fdd87cad72",
+        "canonical_sha256": "b5cff5636c08cc9f853fa29940c0a450720a80387f5337d70d2cee721698ba50"
       }
     ]
   },
