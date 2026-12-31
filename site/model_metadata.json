@@ -91,14 +91,14 @@
     "future_observed_weather_feature": false
   },
   "train_label_start_utc": "2022-01-15T00:00:00+00:00",
-  "train_label_max_utc": "2026-10-29T00:00:00+00:00",
-  "calibration_origin_start_utc": "2026-10-30T00:00:00+00:00",
-  "calibration_label_start_utc": "2026-10-30T01:00:00+00:00",
-  "calibration_label_max_utc": "2026-12-29T00:00:00+00:00",
-  "availability_cutoff_utc": "2026-12-29T00:00:00+00:00",
-  "training_rows": 41850,
-  "calibration_rows": 1440,
-  "radius_mwh": 218.02130640639984,
+  "train_label_max_utc": "2026-10-30T00:00:00+00:00",
+  "calibration_origin_start_utc": "2026-10-31T00:00:00+00:00",
+  "calibration_label_start_utc": "2026-10-31T01:00:00+00:00",
+  "calibration_label_max_utc": "2026-12-30T01:00:00+00:00",
+  "availability_cutoff_utc": "2026-12-30T01:00:00+00:00",
+  "training_rows": 41874,
+  "calibration_rows": 1441,
+  "radius_mwh": 229.09139063955126,
   "band_level": 0.9,
   "live_quality_gate": {
     "minimum_observed_fraction": 0.75,
@@ -109,7 +109,7 @@
     ],
     "scope": "New live issuance only; the frozen historical benchmark cohort is unchanged."
   },
-  "training_data_sha256": "ef5a7a1a10b12ba7731e77db52c7e4d5a075e5fb99e838376cb2e02815949532",
+  "training_data_sha256": "6e1c1cd9c6d0e3b2299eea3bfe85520f4638b951a8b99ff0617ccfd7a31fade2",
   "feature_builder_sha256": "515aa1104f623b2ac6d64505e8e9ccffff58fbffc7d48720013aad70bafc0edb",
   "models_source_sha256": "ffdd5218a815e556e8fe8a7d4b699490d9321b71784c036a32d54c47887b27f0",
   "software": {
@@ -120,6 +120,6 @@
     "joblib": "1.5.3"
   },
   "python": "3.12.16",
-  "model_version": "e157217610a0768f",
-  "created_at_utc": "2026-12-29T23:56:01.785143+00:00"
+  "model_version": "016009db4fc63aa0",
+  "created_at_utc": "2026-12-31T00:10:40.747329+00:00"
 }

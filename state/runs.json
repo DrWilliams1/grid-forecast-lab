@@ -853,5 +853,16 @@
     "source_changed": true,
     "source_sha256": "5a7d7583c71928b7909a4faaf9ad8d6500760c8585d284c4b80b994fb7acc3e6",
     "canonical_sha256": "0236249c267c42e01e53275f107ad247a961c7eb01daff318045db9a09cdc41d"
+  },
+  {
+    "run_id": "20261231T001005Z",
+    "created_at_utc": "2026-12-31T00:10:41.034852+00:00",
+    "status": "success",
+    "latest_actual_utc": "2026-12-30T05:00:00Z",
+    "forecast_origin_utc": "2026-12-31T01:00:00+00:00",
+    "model": "hgb_small",
+    "source_changed": true,
+    "source_sha256": "1af7488d50339d1200994cadb95cca2be6192276618f68baca01e02bd215d68f",
+    "canonical_sha256": "200d80986b912d2de04a95711fc1c394b98c91037bdf7ceff02a89bd3740584e"
   }
 ]
