@@ -1,7 +1,7 @@
 {
   "run": {
-    "id": "github-53238475061-1",
-    "created_at_utc": "2027-01-02T02:55:21.663453+00:00",
+    "id": "github-53278656090-1",
+    "created_at_utc": "2027-01-02T09:31:50.345407+00:00",
     "status": "error",
     "schedule_utc": "18:37 UTC daily; recovery checks 22:37 / 02:37 UTC",
     "last_success_utc": "2026-12-31T23:53:39.800117+00:00",
@@ -10,7 +10,7 @@
     "source_sha256": "34ead1340e4bb10ee3c4ee8605a1b9993d738c81aa4b6f7f3c48431999cf003e",
     "source_last_modified": "Thu, 31 Dec 2026 17:19:41 GMT",
     "source_retrieved_at": "2026-12-31T23:52:45.669024Z",
-    "status_note": "Source stale for this forecast: need actuals through 2027-01-01T03:00:00+00:00; latest is 2026-12-31T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/53238475061",
+    "status_note": "Source stale for this forecast: need actuals through 2027-01-01T10:00:00+00:00; latest is 2026-12-31T05:00:00+00:00 Last successful result retained. Workflow: https://github.com/DrWilliams1/grid-forecast-lab/actions/runs/53278656090",
     "failure_type": "source_not_ready",
     "source_check_verified": true,
     "latest_source_check": {
@@ -20,10 +20,10 @@
       "source_url": "https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx",
       "source_sha256": "45c518e8b99d22ffba9c2de139bd62b89d334e1c7767ca66a06ad4951757fc7c",
       "canonical_sha256": "7dcbf207f80c897ecfb1ef3a46bd4463adef6ee25059c69b76edb2bab3058aaf",
-      "source_checked_at": "2027-01-02T02:54:09.731693Z",
-      "source_retrieved_at": "2027-01-02T02:54:09.731670Z",
+      "source_checked_at": "2027-01-02T09:31:10.737404Z",
+      "source_retrieved_at": "2027-01-02T09:31:10.737371Z",
       "source_last_modified": "Fri, 01 Jan 2027 17:19:40 GMT",
-      "source_response_date": "Sat, 02 Jan 2027 02:54:09 GMT",
+      "source_response_date": "Sat, 02 Jan 2027 09:31:10 GMT",
       "source_etag": "\"05ea848149add1:0\"",
       "rows": 43854,
       "reported_observations": 43781,
@@ -35,16 +35,16 @@
       "latest_reported_utc": "2026-12-31T05:00:00Z",
       "latest_actual_utc": "2026-12-31T05:00:00Z",
       "workbook_end_utc": "2027-01-02T05:00:00Z",
-      "forecast_origin_utc": "2027-01-02T03:00:00Z",
-      "required_cutoff_utc": "2027-01-01T03:00:00Z",
-      "shortfall_hours": 22.0,
+      "forecast_origin_utc": "2027-01-02T10:00:00Z",
+      "required_cutoff_utc": "2027-01-01T10:00:00Z",
+      "shortfall_hours": 29.0,
       "required_interval": {
         "start_utc": "2026-12-31T06:00:00Z",
-        "end_utc": "2027-01-01T03:00:00Z",
-        "hours": 22,
-        "missing_reported_hours": 22,
-        "imputed_hours": 22,
-        "invalid_target_hours": 22
+        "end_utc": "2027-01-01T10:00:00Z",
+        "hours": 29,
+        "missing_reported_hours": 29,
+        "imputed_hours": 24,
+        "invalid_target_hours": 29
       },
       "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
     }
@@ -58,7 +58,7 @@
     "internal_missing": 25,
     "trailing_forecast_only": 24,
     "offset_flags": 601,
-    "source_age_hours": 45.922684292499994,
+    "source_age_hours": 52.53065150194444,
     "feature_delay_hours": 24,
     "source_note": "Reported demand is preserved. EIA-imputed targets and future forecast-only rows are not treated as observed demand."
   },
@@ -83,10 +83,10 @@
     "source_url": "https://www.eia.gov/electricity/gridmonitor/knownissues/xls/JEA.xlsx",
     "source_sha256": "45c518e8b99d22ffba9c2de139bd62b89d334e1c7767ca66a06ad4951757fc7c",
     "canonical_sha256": "7dcbf207f80c897ecfb1ef3a46bd4463adef6ee25059c69b76edb2bab3058aaf",
-    "source_checked_at": "2027-01-02T02:54:09.731693Z",
-    "source_retrieved_at": "2027-01-02T02:54:09.731670Z",
+    "source_checked_at": "2027-01-02T09:31:10.737404Z",
+    "source_retrieved_at": "2027-01-02T09:31:10.737371Z",
     "source_last_modified": "Fri, 01 Jan 2027 17:19:40 GMT",
-    "source_response_date": "Sat, 02 Jan 2027 02:54:09 GMT",
+    "source_response_date": "Sat, 02 Jan 2027 09:31:10 GMT",
     "source_etag": "\"05ea848149add1:0\"",
     "rows": 43854,
     "reported_observations": 43781,
@@ -98,16 +98,16 @@
     "latest_reported_utc": "2026-12-31T05:00:00Z",
     "latest_actual_utc": "2026-12-31T05:00:00Z",
     "workbook_end_utc": "2027-01-02T05:00:00Z",
-    "forecast_origin_utc": "2027-01-02T03:00:00Z",
-    "required_cutoff_utc": "2027-01-01T03:00:00Z",
-    "shortfall_hours": 22.0,
+    "forecast_origin_utc": "2027-01-02T10:00:00Z",
+    "required_cutoff_utc": "2027-01-01T10:00:00Z",
+    "shortfall_hours": 29.0,
     "required_interval": {
       "start_utc": "2026-12-31T06:00:00Z",
-      "end_utc": "2027-01-01T03:00:00Z",
-      "hours": 22,
-      "missing_reported_hours": 22,
-      "imputed_hours": 22,
-      "invalid_target_hours": 22
+      "end_utc": "2027-01-01T10:00:00Z",
+      "hours": 29,
+      "missing_reported_hours": 29,
+      "imputed_hours": 24,
+      "invalid_target_hours": 29
     },
     "count_note": "Required UTC hours after the latest valid actual through the cutoff, inclusive; missing reported and imputed counts may overlap."
   }
